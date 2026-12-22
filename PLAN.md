@@ -1,0 +1,144 @@
+# Project plan
+
+The shared memory for this project: what is done, what is next, and what was decided. Read **Now** at the start of a session and update this file before ending one.
+
+## Now
+
+- **Current step:** 1, Shop and disasters
+- **Next task:** 1.1 ([#1](https://github.com/ThePlator/break-my-server/issues/1))
+- **In progress:** nothing
+- **Blocked:** nothing. Docker Compose is not installed on the development machine yet; task 1.1 covers it.
+
+## How to use this file
+
+1. Pick the first unticked task whose dependencies are ticked. Its GitHub issue has the full “done when” list.
+2. Put it under **In progress** above.
+3. Work on a branch named `<task id>-<short name>`, for example `1.2-shop-database`. Put `Closes #<issue>` in the pull request.
+4. When every “done when” item is true, tick the task here in the same pull request and update **Now**.
+5. Add a line to **Decisions** for any choice a later session needs to know, and to **Log** for what was finished.
+6. Do not start a step until the check of the step before it passes.
+
+If a task turns out to be wrong or missing, change it here and in its issue together.
+
+**Who:** `main` means the main session writes it. `implementer` means it can be handed over with a clear brief. See `CLAUDE.md`.
+
+## Tasks
+
+### Step 1: Shop and disasters
+
+**Check:** All three disasters can be caused and fixed by hand, and you can explain why each fix works.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
+| [ ] | 1.2 Create the shop database and seed data | [#2](https://github.com/ThePlator/break-my-server/issues/2) | implementer | 1.1 |
+| [ ] | 1.3 Build shop API v1 | [#3](https://github.com/ThePlator/break-my-server/issues/3) | implementer | 1.2 |
+| [ ] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
+| [ ] | 1.5 Build the shop website | [#5](https://github.com/ThePlator/break-my-server/issues/5) | implementer | 1.3 |
+| [ ] | 1.6 Write the sandbox Compose template | [#6](https://github.com/ThePlator/break-my-server/issues/6) | implementer | 1.4, 1.5 |
+| [ ] | 1.7 Write inject and reset commands for each disaster | [#7](https://github.com/ThePlator/break-my-server/issues/7) | implementer | 1.6 |
+| [ ] | 1.8 Fix every disaster by hand and measure memory | [#8](https://github.com/ThePlator/break-my-server/issues/8) | main | 1.7 |
+
+### Step 2: Monitoring and health checker
+
+**Check:** The cause of each disaster can be found from the data alone.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 2.1 Build the health checker | [#9](https://github.com/ThePlator/break-my-server/issues/9) | implementer | 1.8 |
+| [ ] | 2.2 Set up Prometheus, Loki and Alloy | [#10](https://github.com/ThePlator/break-my-server/issues/10) | implementer | 1.8 |
+| [ ] | 2.3 Tune the leak and prove the evidence is enough | [#11](https://github.com/ThePlator/break-my-server/issues/11) | main | 2.1, 2.2 |
+
+### Step 3: Agent in the terminal
+
+**Check:** The agent repairs each disaster at least once without being told the cause.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 3.1 Create the platform database | [#12](https://github.com/ThePlator/break-my-server/issues/12) | main | 2.3 |
+| [ ] | 3.2 Add shared settings and message types | [#13](https://github.com/ThePlator/break-my-server/issues/13) | implementer | 1.1 |
+| [ ] | 3.3 Build the gateway's read tools and token checks | [#14](https://github.com/ThePlator/break-my-server/issues/14) | main | 3.1, 3.2 |
+| [ ] | 3.4 Lock down Docker access with the socket proxy | [#15](https://github.com/ThePlator/break-my-server/issues/15) | main | 1.6 |
+| [ ] | 3.5 Run gateway actions exactly once | [#16](https://github.com/ThePlator/break-my-server/issues/16) | main | 3.3, 3.4 |
+| [ ] | 3.6 Write the agent's tools, prompt and diagnosis checks | [#17](https://github.com/ThePlator/break-my-server/issues/17) | main | 3.2 |
+| [ ] | 3.7 Run the repair loop in the terminal | [#18](https://github.com/ThePlator/break-my-server/issues/18) | main | 3.5, 3.6 |
+
+### Step 4: Test set
+
+**Check:** One command prints the results table.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 4.1 Build the evaluation command and comparison agents | [#19](https://github.com/ThePlator/break-my-server/issues/19) | implementer | 3.7 |
+| [ ] | 4.2 Run the full test set and choose a model | [#20](https://github.com/ThePlator/break-my-server/issues/20) | main | 4.1 |
+
+### Step 5: Kill the agent
+
+**Check:** Killing the agent at any step never runs a fix twice.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 5.1 Move the whole run into a Temporal workflow | [#21](https://github.com/ThePlator/break-my-server/issues/21) | main | 4.2 |
+| [ ] | 5.2 Move the agent loop into its own workflow | [#22](https://github.com/ThePlator/break-my-server/issues/22) | main | 5.1 |
+| [ ] | 5.3 Kill and restart the agent | [#23](https://github.com/ThePlator/break-my-server/issues/23) | main | 5.2 |
+| [ ] | 5.4 Run the kill test suite | [#24](https://github.com/ThePlator/break-my-server/issues/24) | implementer | 5.3 |
+
+### Step 6: Public website
+
+**Check:** Three friends use it at once without help.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 6.1 Build the sandbox manager | [#25](https://github.com/ThePlator/break-my-server/issues/25) | main | 5.4 |
+| [ ] | 6.2 Build run creation, queue, limits and budget | [#26](https://github.com/ThePlator/break-my-server/issues/26) | main | 6.1 |
+| [ ] | 6.3 Add live events, the kill button route and the shop proxy | [#27](https://github.com/ThePlator/break-my-server/issues/27) | main | 6.2 |
+| [ ] | 6.4 Build the run page | [#28](https://github.com/ThePlator/break-my-server/issues/28) | implementer | 6.3 |
+| [ ] | 6.5 Build the scoreboard and replays | [#29](https://github.com/ThePlator/break-my-server/issues/29) | implementer | 6.4 |
+| [ ] | 6.6 Deploy the platform to a server | [#30](https://github.com/ThePlator/break-my-server/issues/30) | main | 6.3 |
+| [ ] | 6.7 Test isolation and run a three-person trial | [#31](https://github.com/ThePlator/break-my-server/issues/31) | main | 6.5, 6.6 |
+
+### Step 7: Launch
+
+**Check:** The link works on a phone and a stranger understands it in 10 seconds.
+
+| Done | Task | Issue | Who | Needs |
+| --- | --- | --- | --- | --- |
+| [ ] | 7.1 Automate releases and backups | [#32](https://github.com/ThePlator/break-my-server/issues/32) | implementer | 6.6 |
+| [ ] | 7.2 Add dashboards and alerts | [#33](https://github.com/ThePlator/break-my-server/issues/33) | implementer | 6.6 |
+| [ ] | 7.3 Launch | [#34](https://github.com/ThePlator/break-my-server/issues/34) | main | 6.7, 7.1, 7.2 |
+
+## Decisions
+
+| Date | Decision | Why |
+| --- | --- | --- |
+| 2026-12-22 | The LLD wins where it differs from the HLD | Working out the details exposed 11 problems, listed in LLD section 1 |
+| 2026-12-22 | A small sandbox manager is the only service that can create containers | The gateway and injector must not be able to |
+| 2026-12-22 | One fix attempt is one diagnosis with up to two actions | The memory leak needs two |
+| 2026-12-22 | The disaster never enters workflow history | Agent workers can reach Temporal |
+
+## Still to decide
+
+| Question | Settled by task |
+| --- | --- |
+| How many sandboxes fit on the server? | 1.8 |
+| Leak size per cart | 2.3 |
+| Which model, and the daily spending cap | 4.2 |
+| Server provider and size | 6.6 |
+| Final name and domain | 7.3 |
+
+## Measurements
+
+Real numbers go here as they are measured, replacing the start values in the LLD.
+
+| What | Start value | Measured |
+| --- | --- | --- |
+| Memory per sandbox | 0.8 GB | not yet |
+| Time for the leak to fill memory | 75 s | not yet |
+| Agent resume time after a kill | 5 to 8 s | not yet |
+| Cost per run | unknown | not yet |
+
+## Log
+
+Newest first. One line per finished task or important event.
+
+- 2026-12-22: PRD, HLD, LLD and README written. Project split into 34 issues across 7 milestones.
