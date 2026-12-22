@@ -6,8 +6,8 @@ The shared memory for this project: what is done, what is next, and what was dec
 
 - **Current step:** 1, Shop and disasters
 - **Next task:** 1.2 ([#2](https://github.com/ThePlator/break-my-server/issues/2))
-- **In progress:** 1.1, on branch `1.1-repo-tooling`. Everything is done except installing Docker Compose on the development machine.
-- **Blocked:** 1.6 needs Docker Compose. Install it with `sudo apt install docker-compose-v2`.
+- **In progress:** nothing
+- **Blocked:** nothing
 
 ## How to use this file
 
@@ -30,7 +30,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Done | Task | Issue | Who | Needs |
 | --- | --- | --- | --- | --- |
-| [ ] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
+| [x] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
 | [ ] | 1.2 Create the shop database and seed data | [#2](https://github.com/ThePlator/break-my-server/issues/2) | implementer | 1.1 |
 | [ ] | 1.3 Build shop API v1 | [#3](https://github.com/ThePlator/break-my-server/issues/3) | implementer | 1.2 |
 | [ ] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
@@ -143,4 +143,5 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-22: 1.1 finished. Workspace, checks and CI work, and Docker Compose 2.40.3 is installed.
 - 2026-12-22: PRD, HLD, LLD and README written. Project split into 34 issues across 7 milestones.
