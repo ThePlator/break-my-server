@@ -730,6 +730,8 @@ One repository holds everything, so a single pull request can change the agent, 
 
 ```text
 break-my-server/
+  packages/
+    bms_common/          IDs and message types shared by the Python services
   apps/
     web/                 Next.js website: shop view, buttons, live log, scoreboard
   services/

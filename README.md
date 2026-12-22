@@ -2,7 +2,7 @@
 
 Take down a live online shop, then watch an AI agent bring it back. You can kill the agent halfway through, and it has to pick up where it stopped.
 
-> **Status: design finished, nothing built yet.** There is no live demo and there are no results so far. This page describes the plan for version 1.
+> **Status: design finished, building has just started.** There is no live demo and there are no results so far. This page describes the plan for version 1.
 
 ## How it works
 
@@ -57,7 +57,27 @@ These are goals, not results. Measured numbers will replace them once the test s
 - [ ] 6. Public website
 - [ ] 7. Launch
 
-Setup instructions will be added with step 1, when there is something to run.
+## Development
+
+You need:
+
+- [uv](https://docs.astral.sh/uv/), which also installs the right Python version
+- Docker with the Compose plugin, version 2.40 or newer (check with `docker compose version`)
+
+```bash
+uv sync
+```
+
+Run the same checks as CI:
+
+```bash
+uv run ruff check
+uv run ruff format --check
+uv run mypy
+uv run pytest
+```
+
+There is no shop to start yet. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
 

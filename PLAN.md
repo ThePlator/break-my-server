@@ -5,9 +5,9 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 1, Shop and disasters
-- **Next task:** 1.1 ([#1](https://github.com/ThePlator/break-my-server/issues/1))
-- **In progress:** nothing
-- **Blocked:** nothing. Docker Compose is not installed on the development machine yet; task 1.1 covers it.
+- **Next task:** 1.2 ([#2](https://github.com/ThePlator/break-my-server/issues/2))
+- **In progress:** 1.1, on branch `1.1-repo-tooling`. Everything is done except installing Docker Compose on the development machine.
+- **Blocked:** 1.6 needs Docker Compose. Install it with `sudo apt install docker-compose-v2`.
 
 ## How to use this file
 
@@ -114,6 +114,8 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | 2026-12-22 | The LLD wins where it differs from the HLD | Working out the details exposed 11 problems, listed in LLD section 1 |
 | 2026-12-22 | A small sandbox manager is the only service that can create containers | The gateway and injector must not be able to |
 | 2026-12-22 | One fix attempt is one diagnosis with up to two actions | The memory leak needs two |
+| 2026-12-22 | Python 3.14, with `uv.lock` committed and CI actions pinned to exact commits | Every machine and CI run uses the same versions |
+| 2026-12-22 | Folders are created by the task that first needs them | Git does not keep empty folders |
 | 2026-12-22 | The disaster never enters workflow history | Agent workers can reach Temporal |
 
 ## Still to decide

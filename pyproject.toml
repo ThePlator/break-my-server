@@ -1,0 +1,45 @@
+[project]
+name = "break-my-server"
+version = "0.0.0"
+description = "Break a live shop and watch an AI agent repair it"
+requires-python = ">=3.14"
+dependencies = ["bms-common"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+bms-common = { workspace = true }
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+src = ["packages/*/src"]
+extend-exclude = ["*.md"] # samples in the docs are laid out for reading
+
+[tool.ruff.lint]
+# Pyflakes, pycodestyle, imports, naming, likely bugs, modern syntax,
+# async mistakes, security, pytest style and simplifications.
+select = ["F", "E", "W", "I", "N", "B", "UP", "ASYNC", "S", "PT", "SIM", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S101"] # tests use assert
+
+[tool.mypy]
+strict = true
+files = ["packages"]
+
+[tool.pytest.ini_options]
+testpaths = ["packages"]
+addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
+xfail_strict = true
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+]
