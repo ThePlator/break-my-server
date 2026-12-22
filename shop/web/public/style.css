@@ -8,13 +8,20 @@
 
 :root {
   --shutter: #0f5c63;
-  --wall: #dcebe8;
+  --shutter-dark: #0a454b;
+  --wall: #ffd3dc;
+  --wall-shade: #f3b4c2;
   --paper: #ffffff;
   --ink: #12312f;
   --quiet: #45625f;
   --marigold: #f5ae1f;
+  --rani: #b81f58;
   --paid: #17693d;
   --failed: #a92318;
+  /* One row of shelving: goods, the plank they stand on, then their label. */
+  --goods: 9.5rem;
+  --plank: 0.75rem;
+  --row: 19.25rem;
 }
 
 * {
@@ -36,74 +43,78 @@ body {
     sans-serif;
 }
 
-ul {
+ul,
+ol {
   list-style: none;
   padding: 0;
 }
 
-/* The shop sign, painted on a rolled-up shutter. */
+/* The shop sign, with the drop shade that sign painters give their letters. */
 .sign {
-  background: repeating-linear-gradient(var(--shutter) 0 10px, #0c5057 10px 12px);
+  background: var(--shutter);
+  border-bottom: 0.6rem solid var(--marigold);
   color: #fff;
-  padding: 1.75rem max(1.25rem, calc((100% - 62rem) / 2)) 1.5rem;
+  padding: 1.75rem max(1.5rem, calc((100% - 75rem) / 2)) 1.25rem;
+}
+
+.names {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 2.5rem;
+  justify-content: space-between;
 }
 
 .sign h1 {
-  font-size: clamp(2.5rem, 9vw, 4.75rem);
+  color: var(--marigold);
+  font-size: clamp(2.4rem, 7.5vw, 5.5rem);
   font-stretch: 125%;
   font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 0.95;
+  letter-spacing: -0.015em;
+  line-height: 1;
+  text-shadow:
+    1px 1px 0 var(--rani),
+    2px 2px 0 var(--rani),
+    3px 3px 0 var(--rani),
+    4px 4px 0 var(--rani),
+    5px 5px 0 var(--rani);
+}
+
+.hindi {
+  aspect-ratio: 576 / 156;
+  width: clamp(9rem, 27vw, 21rem);
 }
 
 .sign p {
-  text-wrap: balance;
   margin-top: 0.5rem;
+  text-wrap: balance;
 }
 
 main {
   align-items: start;
   display: grid;
-  gap: 3rem;
-  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 2rem;
+  grid-template-columns: minmax(0, 1fr) 22rem;
   margin: 0 auto;
-  max-width: 64.5rem;
-  padding: 1.5rem 1.25rem 3rem;
+  max-width: 78rem;
+  padding: 1.5rem 1.5rem 3rem;
 }
 
-.product {
-  align-items: center;
-  border-bottom: 1px solid #b3cfca;
-  display: grid;
-  gap: 1rem;
-  grid-template-columns: minmax(0, 1fr) auto 8.5rem;
-  min-height: 4rem;
-}
-
-.product .name {
-  font-size: 1.25rem;
-  font-weight: 500;
-  line-height: 1.2;
-  text-wrap: balance;
-}
-
-.price,
-#total,
-.line {
-  font-variant-numeric: tabular-nums;
-}
-
-button {
+button,
+input {
   border: 0;
   border-radius: 6px;
   color: inherit;
-  cursor: pointer;
   font: inherit;
-  font-weight: 600;
   min-height: 2.75rem;
 }
 
-button:focus-visible {
+button {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+:is(button, input, h2):focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
@@ -112,34 +123,9 @@ button:disabled {
   cursor: default;
 }
 
-.add {
-  background: var(--shutter);
-  color: #fff;
-  width: 100%;
-}
-
-.stepper {
-  align-items: center;
-  background: #fff;
-  border-radius: 6px;
-  display: grid;
-  grid-template-columns: 2.75rem 1fr 2.75rem;
-  text-align: center;
-}
-
-.stepper button {
-  background: none;
-  font-size: 1.5rem;
-  line-height: 1;
-}
-
-.add:disabled,
-.stepper button:disabled {
-  opacity: 0.45;
-}
-
 .action {
   background: var(--marigold);
+  color: var(--ink);
   font-size: 1.25rem;
   min-height: 3.25rem;
   padding: 0 1.5rem;
@@ -150,17 +136,290 @@ button:disabled {
   color: var(--quiet);
 }
 
+.action:not(:disabled):hover {
+  background: #ffc044;
+}
+
+.action:not(:disabled):active {
+  transform: translateY(2px);
+}
+
+.plain {
+  background: none;
+  color: var(--shutter);
+  padding: 0 0.5rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.plain:disabled {
+  opacity: 0.45;
+}
+
+.plain.wide {
+  border: 2px solid var(--shutter);
+  text-decoration: none;
+}
+
+/* Finding things */
+.tools {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+#search {
+  background: #fff;
+  border: 2px solid var(--shutter);
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0 0.9rem;
+}
+
+#search::placeholder {
+  color: var(--quiet);
+  opacity: 1;
+}
+
+.kinds {
+  border: 0;
+  min-width: 0;
+  padding: 0;
+  display: flex;
+  gap: 0.25rem;
+}
+
+.kind {
+  background: none;
+  padding: 0 0.8rem;
+  white-space: nowrap;
+}
+
+.kind:hover {
+  background: var(--wall-shade);
+}
+
+.kind[aria-pressed="true"] {
+  background: var(--shutter);
+  color: #fff;
+}
+
+/* The shelves. Planks are drawn on the list, so they run the full width of every row. */
+.shop {
+  background: #fff1f3;
+  border: 0.6rem solid var(--shutter);
+  border-bottom-width: 1rem;
+  overflow: hidden;
+  position: relative;
+}
+
+.shop:not(.open) {
+  min-height: 24rem;
+}
+
+#products {
+  --drop: calc(var(--goods) + var(--plank));
+  background:
+    linear-gradient(
+      var(--wall-shade) var(--goods),
+      var(--shutter) 0 var(--drop),
+      #f3cbd4 0 calc(var(--drop) + 0.4rem),
+      #0000 0
+    )
+    0 0 / 100% var(--row);
+  display: grid;
+  grid-auto-rows: var(--row);
+  grid-template-columns: repeat(auto-fill, minmax(10.25rem, 1fr));
+}
+
+.product {
+  align-content: start;
+  display: grid;
+  grid-template-rows: var(--drop) auto 3rem auto;
+  padding: 0 0.9rem;
+}
+
+.shelf {
+  cursor: pointer;
+  height: var(--goods);
+  margin: 0 -0.9rem;
+  position: relative;
+}
+
+.shelf.full {
+  cursor: default;
+}
+
+.line .picture {
+  height: 2.25rem;
+  width: 2.25rem;
+}
+
+.shelf .picture {
+  bottom: 0;
+  height: 7.75rem;
+  left: calc(50% - 3.875rem);
+  position: absolute;
+  transform-origin: bottom;
+  transition: transform 0.15s ease-out;
+  width: 7.75rem;
+}
+
+.shelf:not(.full):hover .picture {
+  transform: translateY(-0.6rem) rotate(-3deg);
+}
+
+.shelf:not(.full):active .picture {
+  transform: scale(1.06, 0.9);
+}
+
+.badge {
+  background: var(--rani);
+  border-radius: 1rem;
+  color: #fff;
+  font-weight: 700;
+  line-height: 2rem;
+  min-width: 2rem;
+  padding: 0 0.5rem;
+  position: absolute;
+  right: 0.75rem;
+  text-align: center;
+  top: 0.75rem;
+}
+
+.flying {
+  pointer-events: none;
+  position: fixed;
+  z-index: 3;
+}
+
+/* A shelf-edge ticket, clipped over the plank. */
+.price {
+  background: #fff;
+  box-shadow: 0 2px 0 #0003;
+  font-size: 1.25rem;
+  font-weight: 700;
+  justify-self: start;
+  line-height: 1;
+  margin-top: -0.85rem;
+  padding: 0.5rem 0.6rem 0.35rem;
+  position: relative;
+}
+
+.price,
+#total,
+.line,
+#orders {
+  font-variant-numeric: tabular-nums;
+}
+
+.name {
+  align-self: center;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.controls {
+  margin-top: 0.4rem;
+}
+
+.add {
+  background: var(--shutter);
+  color: #fff;
+  width: 100%;
+}
+
+.add:disabled {
+  opacity: 0.45;
+}
+
+.add:not(:disabled):hover {
+  background: var(--shutter-dark);
+}
+
+.stepper {
+  align-items: center;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 2px var(--shutter);
+  display: grid;
+  font-weight: 700;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  text-align: center;
+}
+
+.stepper button {
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.stepper button:disabled {
+  opacity: 0.45;
+}
+
+/* Always in the page, so screen readers notice when the text changes. */
+#no-match {
+  text-align: center;
+}
+
+#no-match:not(:empty) {
+  padding: 5rem 1.5rem 0.5rem;
+}
+
+#show-all {
+  display: block;
+  margin: 0 auto 5rem;
+}
+
+.shutter {
+  align-content: center;
+  background: repeating-linear-gradient(var(--shutter) 0 14px, var(--shutter-dark) 14px 17px);
+  border-bottom: 1rem solid var(--shutter-dark);
+  color: #fff;
+  display: grid;
+  gap: 1.25rem;
+  inset: 0;
+  justify-items: center;
+  padding: 1.5rem;
+  position: absolute;
+  text-align: center;
+  z-index: 1;
+}
+
+.shop.open .shutter {
+  pointer-events: none;
+  transform: translateY(-100%);
+  transition:
+    transform 0.7s cubic-bezier(0.6, 0, 0.3, 1),
+    visibility 0s 0.7s;
+  visibility: hidden;
+}
+
 #board-note {
-  padding: 1rem 0;
+  background: var(--shutter-dark);
+  font-size: 1.25rem;
+  max-width: 26rem;
+  padding: 0.75rem 1.25rem;
+  text-wrap: balance;
+}
+
+#board-note:empty {
+  visibility: hidden;
 }
 
 #board-note.failed {
+  background: #fff;
+  border-left: 0.5rem solid var(--failed);
   color: var(--failed);
   font-weight: 600;
 }
 
+/* The bill */
 .bill {
-  filter: drop-shadow(0 3px 0 #a9c6c1);
   position: sticky;
   top: 1.5rem;
 }
@@ -173,10 +432,18 @@ button:disabled {
   gap: 1rem;
   -webkit-mask: var(--tooth) 50% / 16px 100%;
   mask: var(--tooth) 50% / 16px 100%;
-  padding: 1.5rem 1.5rem 2rem;
+  padding: 1.25rem 1.5rem 2rem;
 }
 
-.paper h2 {
+.bill-head {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  margin-right: -0.5rem;
+  min-height: 2.75rem;
+}
+
+.bill h2 {
   font-size: 1.5rem;
   font-weight: 700;
   line-height: 1.1;
@@ -186,27 +453,63 @@ button:disabled {
   color: var(--quiet);
 }
 
-.line,
-.total {
-  display: flex;
-  gap: 1rem;
-  justify-content: space-between;
+#lines {
+  margin-right: -0.75rem;
+  max-height: max(9rem, calc(100vh - 36rem));
+  overflow-y: auto;
 }
 
 .line {
+  align-items: center;
+  animation: print 0.25s ease-out;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto 2.75rem;
+  min-height: 3rem;
+}
+
+/* A paid bill cannot be changed, so its prices line up with the total. */
+.line:has(.remove[hidden]) {
+  grid-template-columns: 2.25rem minmax(0, 1fr) auto;
+  margin-right: 0.75rem;
+}
+
+.line-name {
   font-stretch: 85%;
-  padding: 0.15rem 0;
+  line-height: 1.15;
+}
+
+.line-cost {
+  grid-column: 3;
+}
+
+.remove {
+  background: none;
+  color: var(--quiet);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.remove:hover {
+  color: var(--failed);
 }
 
 .total {
   align-items: baseline;
   border-top: 2px dashed #a9c6c1;
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
   padding-top: 0.75rem;
 }
 
 .total strong {
-  font-size: 1.75rem;
+  font-size: 2rem;
   line-height: 1;
+}
+
+#unfold {
+  display: none;
 }
 
 /* Takes no room while empty. It stays in the page so screen readers notice new text. */
@@ -273,9 +576,31 @@ button:disabled {
   padding: 0.75rem 1rem;
 }
 
+.earlier {
+  padding: 1rem 1.5rem 0;
+}
+
+.earlier h2 {
+  font-size: 1.125rem;
+}
+
+#orders li {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  padding: 0.2rem 0;
+}
+
 @keyframes turn {
   to {
     transform: rotate(1turn);
+  }
+}
+
+@keyframes print {
+  from {
+    opacity: 0;
+    transform: translateY(-0.75rem);
   }
 }
 
@@ -286,49 +611,134 @@ button:disabled {
   }
 }
 
-/* On a phone the bill stays at the bottom, so its result is always in view. */
-@media (max-width: 48rem) {
+/* On a phone the bill stays at the bottom, folded to its total, so its result is always in view. */
+@media (max-width: 52rem) {
+  /* Keeps a control reached with the keyboard out from under the bill. */
+  html {
+    scroll-padding-bottom: 17rem;
+  }
+
+  html:has(.bill.open) {
+    scroll-padding-bottom: 60vh;
+  }
+
+  .sign {
+    padding: 1rem 1rem 0.75rem;
+  }
+
+  .sign p {
+    font-size: 1rem;
+    margin-top: 0.25rem;
+  }
+
   main {
     display: block;
-    padding: 0.5rem 0 0;
+    padding: 0.75rem 0 0;
   }
 
-  .board {
-    padding: 0 1rem 1.5rem;
+  .tools {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    margin-bottom: 0.5rem;
   }
 
-  .product {
-    gap: 0.75rem;
-    grid-template-columns: minmax(0, 1fr) auto 7.75rem;
+  #search {
+    flex: none;
+    margin: 0 1rem;
+  }
+
+  .kinds {
+    overflow-x: auto;
+    padding: 0.3rem 1rem;
+    scrollbar-width: none;
+  }
+
+  .shop {
+    border-left: 0;
+    border-right: 0;
   }
 
   .bill {
     bottom: 0;
-    filter: drop-shadow(0 -2px 0 #a9c6c1);
+    filter: drop-shadow(0 -2px 0 var(--shutter));
     top: auto;
+    z-index: 2;
   }
 
   .paper {
-    gap: 0.75rem;
+    gap: 0.6rem;
     -webkit-mask: none;
     mask: none;
-    padding: 0.75rem 1rem 1rem;
+    padding: 0.6rem 1rem 1rem;
   }
 
-  .paper h2,
+  .outcome.paid {
+    align-items: center;
+    grid-template-columns: auto 1fr;
+    gap: 1.25rem;
+  }
+
+  .outcome.paid strong {
+    font-size: 1.75rem;
+  }
+
+  .outcome.paid p {
+    text-align: left;
+  }
+
   #bill-empty,
-  #lines {
+  .bill:not(.open) :is(.bill-head, #lines, .earlier) {
     display: none;
   }
 
+  .earlier {
+    background: var(--paper);
+    padding: 0 1rem 1rem;
+  }
+
+  #orders {
+    max-height: 4.5rem;
+    overflow-y: auto;
+  }
+
+  #lines {
+    max-height: 26vh;
+  }
+
+  #lines:empty,
+  #outcome:empty {
+    margin-top: -0.6rem;
+  }
+
   .total {
+    align-items: center;
     border-top: 0;
+    gap: 0.5rem;
+    line-height: 1.15;
     padding-top: 0;
+  }
+
+  #total {
+    font-size: 1.6rem;
+    margin-left: auto;
+  }
+
+  #unfold {
+    display: block;
+    margin-right: -0.5rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .outcome.paid strong {
+  .shop.open .shutter,
+  .shelf .picture {
+    transition: none;
+  }
+
+  .outcome.paid strong,
+  .line {
     animation: none;
   }
 

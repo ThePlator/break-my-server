@@ -12,23 +12,49 @@
   </head>
   <body>
     <header class="sign">
-      <h1>Nukkad Store</h1>
+      <div class="names">
+        <h1>Nukkad Store</h1>
+        <svg class="hindi" aria-hidden="true"><use href="goods.svg#sign"></use></svg>
+      </div>
       <p>A practice shop. Order anything, no money is taken.</p>
     </header>
     <main>
       <section class="board" aria-label="Products">
-        <p id="board-note" role="status">Getting the price list…</p>
-        <button id="reload" class="action" type="button" hidden>Load products again</button>
-        <ul id="products"></ul>
+        <div id="tools" class="tools" hidden>
+          <input id="search" type="search" placeholder="Find a product" aria-label="Find a product" autocomplete="off" />
+          <fieldset id="kinds" class="kinds" aria-label="Show"></fieldset>
+        </div>
+        <div id="shop" class="shop">
+          <ul id="products"></ul>
+          <p id="no-match" role="status"></p>
+          <button id="show-all" class="plain" type="button" hidden>Show everything</button>
+          <!-- Down while the price list loads or cannot be loaded, rolled up once it is here. -->
+          <div class="shutter">
+            <p id="board-note" role="status">Getting the price list…</p>
+            <button id="reload" class="action" type="button" hidden>Load products again</button>
+          </div>
+        </div>
       </section>
-      <section class="bill" aria-labelledby="bill-title">
+      <section id="bill" class="bill" aria-labelledby="bill-title">
         <div class="paper">
-          <h2 id="bill-title">Your bill</h2>
-          <p id="bill-empty">Add something from the price list to start.</p>
+          <div class="bill-head">
+            <h2 id="bill-title" tabindex="-1">Your bill</h2>
+            <button id="clear" class="plain" type="button" hidden>Clear bill</button>
+          </div>
+          <p id="bill-empty">Tap anything on the shelves to add it.</p>
           <ul id="lines"></ul>
-          <p class="total"><span>Total</span> <strong id="total"></strong></p>
+          <div class="total">
+            <span id="count">Total</span>
+            <strong id="total"></strong>
+            <button id="unfold" class="plain" type="button" aria-expanded="false" aria-controls="lines" hidden>See bill</button>
+          </div>
           <div id="outcome" role="status" tabindex="-1"></div>
+          <button id="suggest" class="plain wide" type="button" hidden>Pick three for me</button>
           <button id="checkout" class="action" type="button" disabled>Check out</button>
+        </div>
+        <div id="earlier" class="earlier" hidden>
+          <h2>Paid orders</h2>
+          <ol id="orders"></ol>
         </div>
       </section>
     </main>
