@@ -1,77 +1,19 @@
 """Runs the real shop database image, with the limits a sandbox gives it."""
 
-import secrets
-import subprocess
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
-from pathlib import Path
 
-import psycopg
 import pytest
 from psycopg import errors
 
-IMAGE = "bms-shop-db:test"
-CONTEXT = Path(__file__).parents[1]
-
-
-def docker(*args: str, check: bool = True) -> str:
-    done = subprocess.run(["docker", *args], capture_output=True, text=True, check=False)
-    if check and done.returncode:
-        raise RuntimeError(f"docker {args[0]} failed: {done.stderr}")
-    return (done.stdout + done.stderr).strip()
-
-
-@dataclass
-class ShopDb:
-    port: int
-    passwords: dict[str, str]
-
-    def connect(self, user: str) -> psycopg.Connection:
-        return psycopg.connect(
-            host="127.0.0.1",
-            port=self.port,
-            dbname="shop",
-            user=user,
-            password=self.passwords[user],
-            autocommit=True,
-            connect_timeout=5,
-        )
+from bms_testing import SHOP_DB_IMAGE, ShopDb, docker, shop_db
 
 
 @pytest.fixture(scope="module")
-def image() -> str:
-    docker("build", "--quiet", "--tag", IMAGE, str(CONTEXT))
-    return IMAGE
-
-
-@pytest.fixture(scope="module")
-def db(image: str) -> Iterator[ShopDb]:
-    # Quotes and spaces prove that passwords are escaped.
-    passwords = {u: f"it's {secrets.token_hex(8)}" for u in ("postgres", "shop_app", "shop_ops")}
-    name = f"bms-test-shop-db-{secrets.token_hex(4)}"
-    caps = ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETGID", "SETUID"]
-    try:
-        docker(
-            *("run", "--detach", "--name", name, "--publish", "127.0.0.1::5432"),
-            *("--memory", "256m", "--memory-swap", "256m", "--pids-limit", "128"),
-            *("--security-opt", "no-new-privileges:true", "--cap-drop", "ALL"),
-            *(f"--cap-add={cap}" for cap in caps),
-            *("--env", f"POSTGRES_PASSWORD={passwords['postgres']}"),
-            *("--env", f"SHOP_APP_PASSWORD={passwords['shop_app']}"),
-            *("--env", f"SHOP_OPS_PASSWORD={passwords['shop_ops']}"),
-            image,
-        )
-        deadline = time.monotonic() + 60
-        while docker("inspect", "--format", "{{.State.Health.Status}}", name) != "healthy":
-            if time.monotonic() > deadline:
-                pytest.fail(f"database did not become healthy:\n{docker('logs', name)}")
-            time.sleep(0.5)
-        port = int(docker("port", name, "5432/tcp").rsplit(":", 1)[1])
-        yield ShopDb(port, passwords)
-    finally:
-        docker("rm", "--force", "--volumes", name, check=False)
+def db() -> Iterator[ShopDb]:
+    with shop_db() as running:
+        yield running
 
 
 def test_seed(db: ShopDb) -> None:
@@ -179,7 +121,7 @@ def test_shop_ops_cannot_end_an_administrator_session(db: ShopDb) -> None:
         ops.execute("SELECT pg_terminate_backend(%s)", (admin.info.backend_pid,))
 
 
-def test_setup_stops_without_the_shop_passwords(image: str) -> None:
-    logs = docker("run", "--rm", "--env", "POSTGRES_PASSWORD=unused", image, check=False)
+def test_setup_stops_without_the_shop_passwords(db: ShopDb) -> None:
+    logs = docker("run", "--rm", "--env", "POSTGRES_PASSWORD=unused", SHOP_DB_IMAGE, check=False)
     assert "SHOP_APP_PASSWORD must be set" in logs
     assert "ready to accept connections" not in logs.rsplit("must be set", 1)[1]

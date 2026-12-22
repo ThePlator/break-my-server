@@ -654,7 +654,7 @@ Everything ships as Docker images built by GitHub Actions and started on one ser
 ### Pipeline
 
 1. **Every pull request:** lint (ruff, eslint), type checks (mypy, tsc), unit tests, and a short integration test that breaks and fixes one sandbox with a scripted fake agent.
-2. **Merge to main:** build images and push them to GitHub Container Registry with the commit’s short hash as the tag. Shop images are built as `v1` and `v2` from fixed folders.
+2. **Merge to main:** build images and push them to GitHub Container Registry with the commit’s short hash as the tag. Shop images `v1` and `v2` are built from the same folder, with the version as a build setting.
 3. **Release:** a Git tag `vX.Y.Z` triggers a job that connects over SSH and runs `docker compose pull && docker compose up -d` with that version.
 4. **After deploy:** the job waits for `/healthz` and fails loudly if it does not pass within 2 minutes.
 
@@ -732,6 +732,7 @@ One repository holds everything, so a single pull request can change the agent, 
 break-my-server/
   packages/
     bms_common/          IDs and message types shared by the Python services
+    bms_testing/         helpers that run the real containers in tests
   apps/
     web/                 Next.js website: shop view, buttons, live log, scoreboard
   services/
@@ -752,8 +753,7 @@ break-my-server/
     evidence.py          checks that quoted evidence is real
   shop/
     web/                 shop website
-    api_v1/              good release
-    api_v2/              bad release (asks for a missing column)
+    api/                 shop API, built as v1 (good) and v2 (asks for a missing column)
     db/                  schema, seed data, snapshot script
   disasters/
     db_lock.py

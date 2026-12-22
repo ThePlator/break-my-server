@@ -463,13 +463,16 @@ The seed has 12 products, the flag `cart_cache_v2` set to off, two harmless flag
 | Method and path | Behaviour |
 | --- | --- |
 | `GET /products` | Lists products, using the read pool |
-| `POST /carts` | `{items: [{product_id, qty}]}` → `{cart_id}` |
-| `POST /checkout` | `{cart_id}` → `{order_id, amount_paise}`, using the checkout pool |
+| `POST /carts` | `{items: [{product_id, qty}]}` → 201 `{cart_id}`, using the read pool |
+| `POST /checkout` | `{cart_id}` → `{order_id, amount_paise}`, using the checkout pool. The cart is then removed, so it cannot be ordered twice |
 | `GET /healthz` | 200 once startup has finished; does not touch the database |
 | `GET /metrics` | Prometheus format |
 
 - **Two connection pools:** 5 connections for reading and 5 for checkout. With one pool, blocked checkouts would use every connection and product browsing would fail too.
-- **Timeouts:** checkout sets `statement_timeout = 2500ms`, below the 3 s test order timeout, so the API logs a clear error before the caller gives up.
+- **Timeouts:** checkout sets `statement_timeout = 2500ms`, below the 3 s test order timeout, so the API logs a clear error before the caller gives up. A checkout waits at most 0.4 s for a free connection, and every request has a 2.9 s deadline, even if the database stops answering. These cases return 503 with the code `timeout`.
+- **Reconnecting:** the pools give up on a reconnect after 5 s and start again on the next request, so a long outage does not delay recovery.
+- **Errors:** replies use the shared error body and never include database details. The database’s own message goes to the log, where the agent can read it.
+- **Metrics:** `shop_http_requests_total`, `shop_http_request_seconds`, `shop_orders_total` and `shop_db_connections_in_use`. Unknown paths and methods share one label.
 - **Startup:** the API sleeps until 11 s after launch while it “loads the catalogue”. This applies to `v1` and `v2` alike.
 - **One process:** uvicorn is the container’s main process with a single worker, so running out of memory kills the container and Docker’s restart count goes up.
 
