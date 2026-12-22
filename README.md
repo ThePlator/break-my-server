@@ -63,3 +63,4 @@ Setup instructions will be added with step 1, when there is something to run.
 
 - [Product requirements (PRD)](docs/PRD.md): what is being built, for whom, and how success is measured
 - [High-level design (HLD)](docs/HLD.md): services, workflows, data model, APIs, security and deployment
+- [Low-level design (LLD)](docs/LLD.md): schemas, algorithms, workflow logic, tool definitions, timings and tests
