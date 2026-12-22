@@ -4,7 +4,7 @@ Dec 21, 2026 · Sameer
 
 ## Overview
 
-Break My Server runs on one Linux server with Docker Compose. Each visitor gets a throwaway copy of a small shop, breaks it in one of three ways, and watches an AI agent repair it inside a Temporal workflow that survives being killed. This document turns the [PRD](https://claude.ai/artifact/EZUJoXgTfb3b8ZsuAtTKWg) into a design you can build from.
+Break My Server runs on one Linux server with Docker Compose. Each visitor gets a throwaway copy of a small shop, breaks it in one of three ways, and watches an AI agent repair it inside a Temporal workflow that survives being killed. This document turns the [PRD](PRD.md) into a design you can build from.
 
 Numbers marked **(start value)** are first guesses to measure and adjust, not facts.
 
@@ -804,4 +804,4 @@ These decisions wait for measurements or for you; none of them blocks build step
 
 ## Sources
 
-This design builds on the [Break My Server PRD](https://claude.ai/artifact/EZUJoXgTfb3b8ZsuAtTKWg). Tool behaviour described here (Temporal retries and versioning, Docker internal networks, the socket proxy) should be checked against each tool’s current documentation during the build.
+This design builds on the [Break My Server PRD](PRD.md). Tool behaviour described here (Temporal retries and versioning, Docker internal networks, the socket proxy) should be checked against each tool’s current documentation during the build.
