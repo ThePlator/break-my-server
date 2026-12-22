@@ -1,0 +1,338 @@
+@font-face {
+  font-family: "Anek Latin";
+  src: url("anek-latin-latin-standard-normal.woff2") format("woff2");
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+}
+
+:root {
+  --shutter: #0f5c63;
+  --wall: #dcebe8;
+  --paper: #ffffff;
+  --ink: #12312f;
+  --quiet: #45625f;
+  --marigold: #f5ae1f;
+  --paid: #17693d;
+  --failed: #a92318;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: hidden must beat every display rule */
+  display: none !important;
+}
+
+body {
+  background: var(--wall);
+  color: var(--ink);
+  font:
+    400 1.125rem / 1.4 "Anek Latin",
+    system-ui,
+    sans-serif;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+/* The shop sign, painted on a rolled-up shutter. */
+.sign {
+  background: repeating-linear-gradient(var(--shutter) 0 10px, #0c5057 10px 12px);
+  color: #fff;
+  padding: 1.75rem max(1.25rem, calc((100% - 62rem) / 2)) 1.5rem;
+}
+
+.sign h1 {
+  font-size: clamp(2.5rem, 9vw, 4.75rem);
+  font-stretch: 125%;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 0.95;
+}
+
+.sign p {
+  text-wrap: balance;
+  margin-top: 0.5rem;
+}
+
+main {
+  align-items: start;
+  display: grid;
+  gap: 3rem;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  margin: 0 auto;
+  max-width: 64.5rem;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.product {
+  align-items: center;
+  border-bottom: 1px solid #b3cfca;
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: minmax(0, 1fr) auto 8.5rem;
+  min-height: 4rem;
+}
+
+.product .name {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.price,
+#total,
+.line {
+  font-variant-numeric: tabular-nums;
+}
+
+button {
+  border: 0;
+  border-radius: 6px;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  min-height: 2.75rem;
+}
+
+button:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+.add {
+  background: var(--shutter);
+  color: #fff;
+  width: 100%;
+}
+
+.stepper {
+  align-items: center;
+  background: #fff;
+  border-radius: 6px;
+  display: grid;
+  grid-template-columns: 2.75rem 1fr 2.75rem;
+  text-align: center;
+}
+
+.stepper button {
+  background: none;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.add:disabled,
+.stepper button:disabled {
+  opacity: 0.45;
+}
+
+.action {
+  background: var(--marigold);
+  font-size: 1.25rem;
+  min-height: 3.25rem;
+  padding: 0 1.5rem;
+}
+
+.action:disabled {
+  background: #e3e9e8;
+  color: var(--quiet);
+}
+
+#board-note {
+  padding: 1rem 0;
+}
+
+#board-note.failed {
+  color: var(--failed);
+  font-weight: 600;
+}
+
+.bill {
+  filter: drop-shadow(0 3px 0 #a9c6c1);
+  position: sticky;
+  top: 1.5rem;
+}
+
+.paper {
+  /* The torn edge of a till roll. */
+  --tooth: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg);
+  background: var(--paper);
+  display: grid;
+  gap: 1rem;
+  -webkit-mask: var(--tooth) 50% / 16px 100%;
+  mask: var(--tooth) 50% / 16px 100%;
+  padding: 1.5rem 1.5rem 2rem;
+}
+
+.paper h2 {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+#bill-empty {
+  color: var(--quiet);
+}
+
+.line,
+.total {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+}
+
+.line {
+  font-stretch: 85%;
+  padding: 0.15rem 0;
+}
+
+.total {
+  align-items: baseline;
+  border-top: 2px dashed #a9c6c1;
+  padding-top: 0.75rem;
+}
+
+.total strong {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+/* Takes no room while empty. It stays in the page so screen readers notice new text. */
+#outcome:empty,
+#lines:empty {
+  margin-top: -1rem;
+}
+
+#outcome:focus {
+  outline: none;
+}
+
+.outcome {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.outcome strong {
+  font-size: 1.5rem;
+  line-height: 1.15;
+}
+
+.outcome.working {
+  align-items: center;
+  color: var(--quiet);
+  gap: 0.75rem;
+  grid-template-columns: auto 1fr;
+}
+
+.outcome.working::before {
+  animation: turn 0.8s linear infinite;
+  border: 3px solid #b3cfca;
+  border-radius: 50%;
+  border-top-color: var(--shutter);
+  content: "";
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+/* A rubber stamp for paid, a solid slip for failed: different in shape, not only colour. */
+.outcome.paid strong {
+  animation: stamp 0.25s ease-out;
+  border: 4px double var(--paid);
+  border-radius: 6px;
+  color: var(--paid);
+  font-size: 2.25rem;
+  font-stretch: 125%;
+  font-weight: 800;
+  justify-self: center;
+  line-height: 1;
+  margin: 0.5rem 0;
+  padding: 0.5rem 1.25rem 0.3rem;
+  transform: rotate(-6deg);
+}
+
+.outcome.paid p {
+  text-align: center;
+}
+
+.outcome.failed {
+  background: var(--failed);
+  border-radius: 6px;
+  color: #fff;
+  padding: 0.75rem 1rem;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-6deg) scale(1.6);
+  }
+}
+
+/* On a phone the bill stays at the bottom, so its result is always in view. */
+@media (max-width: 48rem) {
+  main {
+    display: block;
+    padding: 0.5rem 0 0;
+  }
+
+  .board {
+    padding: 0 1rem 1.5rem;
+  }
+
+  .product {
+    gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) auto 7.75rem;
+  }
+
+  .bill {
+    bottom: 0;
+    filter: drop-shadow(0 -2px 0 #a9c6c1);
+    top: auto;
+  }
+
+  .paper {
+    gap: 0.75rem;
+    -webkit-mask: none;
+    mask: none;
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .paper h2,
+  #bill-empty,
+  #lines {
+    display: none;
+  }
+
+  .total {
+    border-top: 0;
+    padding-top: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .outcome.paid strong {
+    animation: none;
+  }
+
+  .outcome.working::before {
+    animation-duration: 4s;
+  }
+}

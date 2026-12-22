@@ -116,7 +116,7 @@ The sandbox manager is the one exception, because something has to build sandbox
 
 | Container | Job | Technology | Memory cap (start value) |
 | --- | --- | --- | --- |
-| Shop website | Product page, cart and checkout the visitor can click | Next.js or plain HTML | 128 MB |
+| Shop website | Product page, cart and checkout the visitor can click | TypeScript page served by nginx | 128 MB |
 | Shop API | Products, carts, orders; exposes `/metrics` and `/healthz` | FastAPI; two containers, `api-v1` (good) and `api-v2` (bad), only one running | 256 MB |
 | Shop database | Products, carts, orders, feature flags | Postgres 16 | 256 MB |
 
@@ -533,7 +533,7 @@ The main risks are a visitor escaping their sandbox, the agent being tricked int
 | Threat | Controls |
 | --- | --- |
 | Visitor reaches the server or another visitor | Visitors never send code or free text, only a choice from three disasters; each sandbox has its own Docker network marked internal, with no internet; CPU, memory and process limits on every container; containers run as non-root with a read-only file system where possible |
-| Visitor uses the shop page to attack | The `/shop/{run_id}` proxy allows only that run’s sandbox, only GET and the checkout POST, and only while the run is active |
+| Visitor uses the shop page to attack | The `/shop/{run_id}` proxy allows only that run’s sandbox, only GET, `POST /carts` and `POST /checkout`, and only while the run is active |
 | Prompt injection through logs or data | The prompt says tool output is data; the gateway allows only four actions with checked arguments; a tool result can never add a new tool or change a limit |
 | Agent attacks another sandbox | Its token names one sandbox; the gateway ignores any sandbox in the arguments and uses the token’s |
 | Gateway or injector is compromised | Neither can call the sandbox manager; both reach Docker only through the socket proxy, which cannot create containers, mount folders or run commands inside containers |
