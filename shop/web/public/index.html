@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Nukkad Store</title>
+    <!-- Every address is relative, so the page also works under /shop/{run_id}/. -->
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="style.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="sign">
+      <h1>Nukkad Store</h1>
+      <p>A practice shop. Order anything, no money is taken.</p>
+    </header>
+    <main>
+      <section class="board" aria-label="Products">
+        <p id="board-note" role="status">Getting the price list…</p>
+        <button id="reload" class="action" type="button" hidden>Load products again</button>
+        <ul id="products"></ul>
+      </section>
+      <section class="bill" aria-labelledby="bill-title">
+        <div class="paper">
+          <h2 id="bill-title">Your bill</h2>
+          <p id="bill-empty">Add something from the price list to start.</p>
+          <ul id="lines"></ul>
+          <p class="total"><span>Total</span> <strong id="total"></strong></p>
+          <div id="outcome" role="status" tabindex="-1"></div>
+          <button id="checkout" class="action" type="button" disabled>Check out</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

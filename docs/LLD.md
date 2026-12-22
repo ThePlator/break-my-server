@@ -486,6 +486,17 @@ The API starts at about 55 MB with a 256 MB cap. Filling the rest in 75 s at 10 
 
 **The fault in `v2`.** Checkout inserts into `orders.total_paise`, a column that does not exist. The database refuses it, the customer gets a plain 500, and the log names the missing column. Both versions are one build: the build setting `SHOP_VERSION` picks the column, and everything else matches `v1`.
 
+### Shop website
+
+`shop/web` is one static TypeScript page served by nginx, which passes `GET /products`, `POST /carts` and `POST /checkout` on to `http://api:8000`. Everything else stays in the sandbox.
+
+- **Path prefix:** every address in the page is relative, so it works under `/shop/{run_id}/`. The final slash matters: the control API redirects `/shop/{run_id}` to it.
+- **Version swaps:** nginx asks Docker’s DNS for `api` again every second, so it follows a release or rollback without a restart.
+- **Outcomes:** loading, “Paid” and failure differ in shape and text, not only colour. The API’s customer message is shown as it is.
+- **Trying again:** a failed checkout keeps its cart. The API removes a cart when it is ordered, so trying again cannot order it twice.
+- **When the API is down:** nginx answers 503 with the code `unavailable`, or 504 with `no_answer` if a connection was made but no reply came.
+- **Logs:** one JSON line per request, in the same format as the API.
+
 ### Compose template
 
 `infra/compose.sandbox.yml`, shortened:
@@ -511,6 +522,8 @@ services:
     <<: *shop
     image: ${REGISTRY}/shop-web:${TAG}
     container_name: bms-sbx-${SBX}-web
+    read_only: true
+    tmpfs: [/tmp]
     mem_limit: 128m
     networks: [sbx]
   api-v1:
@@ -1122,7 +1135,7 @@ With a row returned, it writes `agent_killed`, calls Docker kill, waits 2 s, and
 
 ### Shop proxy
 
-`/shop/{run_id}/*` checks that the cookie owns the run and that the run is active. It allows `GET`, `POST /carts` and `POST /checkout`, caps bodies at 4 KB, removes cookies in both directions, and forwards to `bms-sbx-<id>-web`. The upstream host is built from the database row, never from the request.
+`/shop/{run_id}/*` checks that the cookie owns the run and that the run is active. `/shop/{run_id}` redirects to the same address with a final slash. The proxy allows `GET`, `POST /carts` and `POST /checkout`, caps bodies at 4 KB, removes cookies in both directions, and forwards to `bms-sbx-<id>-web`. The upstream host is built from the database row, never from the request.
 
 ## 13. Website
 

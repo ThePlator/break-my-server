@@ -37,7 +37,7 @@ files = ["packages", "shop"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "shop"]
-addopts = ["-n=3", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
+addopts = ["-n=4", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
 xfail_strict = true
 
 [dependency-groups]
@@ -46,6 +46,7 @@ dev = [
     "bms-testing",
     "httpx>=0.29.0",
     "mypy>=2.5.0",
+    "playwright>=1.66.1",
     "pytest>=9.2.0",
     "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",

@@ -112,6 +112,20 @@ def shop_db(network: str = "bridge") -> Iterator[ShopDb]:
         yield ShopDb(running, passwords)
 
 
+@contextmanager
+def shop_web(network: str, *args: str) -> Iterator[Container]:
+    """Build and start the shop website. It finds the API under the name `api`."""
+    build("bms-shop-web:test", str(ROOT / "shop/web"))
+    with container(
+        "shop-web",
+        *("--read-only", "--tmpfs", "/tmp", "--network", network),  # noqa: S108
+        *("--publish", "127.0.0.1::8080", *args),
+        "bms-shop-web:test",
+    ) as running:
+        running.wait_healthy()
+        yield running
+
+
 def shop_api_image(version: str) -> str:
     """Build one version of the shop API, and return its tag."""
     tag = f"bms-shop-api:test-{version}"
