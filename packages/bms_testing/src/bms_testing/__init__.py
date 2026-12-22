@@ -1,7 +1,9 @@
 """Helpers that run the real containers in tests."""
 
+import fcntl
 import secrets
 import subprocess
+import tempfile
 import time
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -25,6 +27,13 @@ def docker(*args: str, check: bool = True) -> str:
     if check and done.returncode:
         raise RuntimeError(f"docker {args[0]} failed: {done.stdout}{done.stderr}")
     return (done.stdout + done.stderr).strip()
+
+
+def build(tag: str, *args: str) -> None:
+    """Build an image. Test files run in parallel, so one builds and the rest use its cache."""
+    with (Path(tempfile.gettempdir()) / "bms-test-build.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        docker("build", "--quiet", "--tag", tag, *args)
 
 
 @dataclass(frozen=True)
@@ -87,7 +96,7 @@ class ShopDb:
 @contextmanager
 def shop_db(network: str = "bridge") -> Iterator[ShopDb]:
     """Build and start a seeded shop database."""
-    docker("build", "--quiet", "--tag", SHOP_DB_IMAGE, str(ROOT / "shop/db"))
+    build(SHOP_DB_IMAGE, str(ROOT / "shop/db"))
     # Quotes and spaces prove that passwords are escaped.
     passwords = {u: f"it's {secrets.token_hex(8)}" for u in ("postgres", "shop_app", "shop_ops")}
     with container(
@@ -101,3 +110,24 @@ def shop_db(network: str = "bridge") -> Iterator[ShopDb]:
     ) as running:
         running.wait_healthy()
         yield ShopDb(running, passwords)
+
+
+def shop_api_image(version: str) -> str:
+    """Build one version of the shop API, and return its tag."""
+    tag = f"bms-shop-api:test-{version}"
+    dockerfile = str(ROOT / "shop/api/Dockerfile")
+    build(tag, "--file", dockerfile, "--build-arg", f"SHOP_VERSION={version}", str(ROOT))
+    return tag
+
+
+@contextmanager
+def shop_api(network: str, db: ShopDb, *args: str, version: str = "v1") -> Iterator[Container]:
+    with container(
+        "shop-api",
+        *("--read-only", "--cpus", "0.5", "--network", network, "--publish", "127.0.0.1::8000"),
+        *("--env", f"PGHOST={db.container.name}", "--env", "PGDATABASE=shop"),
+        *("--env", "PGUSER=shop_app", "--env", f"PGPASSWORD={db.passwords['shop_app']}"),
+        *args,
+        shop_api_image(version),
+    ) as running:
+        yield running

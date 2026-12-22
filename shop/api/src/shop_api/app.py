@@ -16,6 +16,7 @@ from pydantic import AfterValidator, BaseModel, Field
 from starlette.exceptions import HTTPException
 
 from shop_api import LAUNCHED, db
+from shop_api.cart_cache import CartCache
 from shop_api.metrics import Metrics, RequestLog
 from shop_api.settings import Settings
 
@@ -121,6 +122,7 @@ def add_error_handlers(app: FastAPI) -> None:
 def create_app(settings: Settings) -> FastAPI:
     pools = db.Pools.create(settings)
     metrics = Metrics()
+    cart_cache = CartCache(settings)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -128,6 +130,7 @@ def create_app(settings: Settings) -> FastAPI:
         await pools.open()
         metrics.watch(pools.browse)
         metrics.watch(pools.checkout)
+        flag_task = asyncio.create_task(cart_cache.follow_flag(pools.browse))
         # The port opens only after this, so a restart is always long enough for
         # test orders to notice (LLD section 8).
         await asyncio.sleep(max(0, LAUNCHED + settings.startup_seconds - time.monotonic()))
@@ -135,6 +138,7 @@ def create_app(settings: Settings) -> FastAPI:
         try:
             yield
         finally:
+            flag_task.cancel()
             await pools.close()
 
     app = FastAPI(title="Shop", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -157,13 +161,15 @@ def create_app(settings: Settings) -> FastAPI:
             async with pools.browse.connection() as conn:
                 return Cart(cart_id=await db.create_cart(conn, items))
 
-        return await in_time(work())
+        created = await in_time(work())
+        cart_cache.add_cart()
+        return created
 
     @app.post("/checkout")
     async def checkout(cart: Cart) -> Order:
         async def work() -> tuple[int, int]:
             async with pools.checkout.connection() as conn:
-                return await db.place_order(conn, cart.cart_id)
+                return await db.place_order(conn, cart.cart_id, settings.order_amount_column)
 
         order_id, amount_paise = await in_time(work())
         metrics.orders.inc()
