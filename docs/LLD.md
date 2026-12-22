@@ -452,6 +452,8 @@ GRANT INSERT ON releases TO shop_ops;
 GRANT USAGE ON SEQUENCE releases_id_seq TO shop_ops;
 ```
 
+The image is built from `shop/db`. It runs three setup files in order: logins, schema, seed. Passwords come from `SHOP_APP_PASSWORD` and `SHOP_OPS_PASSWORD`, and setup stops if either is missing. The health check passes only once the seed is loaded, because a restart after a failed setup would otherwise leave an empty database that looks ready.
+
 `shop_ops` is the gateway’s login. `pg_monitor` lets it see other sessions’ queries, and `pg_signal_backend` lets it end them. It cannot read orders or carts.
 
 The seed has 12 products, the flag `cart_cache_v2` set to off, two harmless flags, and three past releases ending in `v1`. The harmless flags and old releases stop the agent from guessing just because only one item exists.

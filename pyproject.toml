@@ -26,20 +26,21 @@ extend-exclude = ["*.md"] # samples in the docs are laid out for reading
 select = ["F", "E", "W", "I", "N", "B", "UP", "ASYNC", "S", "PT", "SIM", "RUF"]
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101"] # tests use assert
+"**/tests/**" = ["S101", "S603", "S607"] # tests use assert and run docker
 
 [tool.mypy]
 strict = true
-files = ["packages"]
+files = ["packages", "shop"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages"]
+testpaths = ["packages", "shop"]
 addopts = ["--import-mode=importlib", "--strict-markers", "--strict-config"]
 xfail_strict = true
 
 [dependency-groups]
 dev = [
     "mypy>=2.5.0",
+    "psycopg[binary]>=3.3.10",
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]

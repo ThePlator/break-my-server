@@ -77,6 +77,8 @@ uv run mypy
 uv run pytest
 ```
 
+The tests build and start real containers, so Docker must be running.
+
 There is no shop to start yet. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
