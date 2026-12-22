@@ -5,7 +5,7 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 1, Shop and disasters
-- **Next task:** 1.4 ([#4](https://github.com/ThePlator/break-my-server/issues/4))
+- **Next task:** 1.5 ([#5](https://github.com/ThePlator/break-my-server/issues/5))
 - **In progress:** nothing
 - **Blocked:** nothing
 
@@ -33,7 +33,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | [x] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
 | [x] | 1.2 Create the shop database and seed data | [#2](https://github.com/ThePlator/break-my-server/issues/2) | implementer | 1.1 |
 | [x] | 1.3 Build shop API v1 | [#3](https://github.com/ThePlator/break-my-server/issues/3) | implementer | 1.2 |
-| [ ] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
+| [x] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
 | [ ] | 1.5 Build the shop website | [#5](https://github.com/ThePlator/break-my-server/issues/5) | implementer | 1.3 |
 | [ ] | 1.6 Write the sandbox Compose template | [#6](https://github.com/ThePlator/break-my-server/issues/6) | implementer | 1.4, 1.5 |
 | [ ] | 1.7 Write inject and reset commands for each disaster | [#7](https://github.com/ThePlator/break-my-server/issues/7) | implementer | 1.6 |
@@ -144,6 +144,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-22: 1.4 finished. The leak crashes the shop API after 76 s at 10 carts a second, using 270 kB a cart (the first guess was 235 kB). `v2` fails only at checkout.
 - 2026-12-22: 1.3 finished. The shop API takes orders, and a locked database stops checkout but not browsing. Startup measured at 11.8 s.
 - 2026-12-22: 1.2 finished. The shop database image runs under the sandbox limits, and its logins are tested on a real container.
 - 2026-12-22: 1.1 finished. Workspace, checks and CI work, and Docker Compose 2.40.3 is installed.

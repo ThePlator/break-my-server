@@ -37,7 +37,7 @@ files = ["packages", "shop"]
 
 [tool.pytest.ini_options]
 testpaths = ["packages", "shop"]
-addopts = ["-n=2", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
+addopts = ["-n=3", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
 xfail_strict = true
 
 [dependency-groups]

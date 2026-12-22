@@ -479,12 +479,12 @@ The seed has 12 products, the flag `cart_cache_v2` set to off, two harmless flag
 **The leak in both versions.** The API reads `cart_cache_v2` every 2 s. While it is on, each new cart also does this:
 
 ```python
-_cart_cache.append(os.urandom(settings.leak_bytes_per_cart))  # never removed
+self._entries.append(os.urandom(settings.leak_bytes_per_cart))  # never removed
 ```
 
-The API starts at about 80 MB with a 256 MB cap. Filling 176 MB in 75 s at 10 carts a second needs about 235 KB a cart (start value). Turning the flag off stops the growth but does not free the list; only a restart does.
+The API starts at about 55 MB with a 256 MB cap. Filling the rest in 75 s at 10 carts a second needs about 270 kB a cart. Measured on 22 December 2026: the API ran out of memory after 76 s and 753 carts. If the database is away, the API keeps the last flag value it read. Turning the flag off stops the growth but does not free the list; only a restart does.
 
-**The fault in `v2`.** Checkout inserts into `orders.total_paise`, a column that does not exist. Everything else matches `v1`.
+**The fault in `v2`.** Checkout inserts into `orders.total_paise`, a column that does not exist. The database refuses it, the customer gets a plain 500, and the log names the missing column. Both versions are one build: the build setting `SHOP_VERSION` picks the column, and everything else matches `v1`.
 
 ### Compose template
 
@@ -1255,6 +1255,6 @@ In step 3, keep the loop’s decisions (diagnosis checks, plan matching, trimmin
 ### Still to be measured
 
 - Real memory for one sandbox, and so the pool size
-- `leak_bytes_per_cart` and the API’s starting memory
+- `leak_bytes_per_cart` again on the real server, in the leak tuning test
 - Real resume gaps, compared with the kill timing table
 - Model prices, which set the worst-case reservation and the daily cap

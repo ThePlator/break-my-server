@@ -4,45 +4,16 @@ import json
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
 from uuid import uuid4
 
 import httpx
 import pytest
 
-from bms_testing import ROOT, Container, ShopDb, container, docker, network, shop_db
-
-IMAGE = "bms-shop-api:test"
-
-
-@contextmanager
-def shop_api(net: str, db: ShopDb, *args: str) -> Iterator[Container]:
-    with container(
-        "shop-api",
-        *("--read-only", "--cpus", "0.5", "--network", net, "--publish", "127.0.0.1::8000"),
-        *("--env", f"PGHOST={db.container.name}", "--env", "PGDATABASE=shop"),
-        *("--env", "PGUSER=shop_app", "--env", f"PGPASSWORD={db.passwords['shop_app']}"),
-        *args,
-        IMAGE,
-    ) as running:
-        yield running
+from bms_testing import Container, ShopDb, docker, shop_api
 
 
 def client(api: Container) -> httpx.Client:
     return httpx.Client(base_url=f"http://127.0.0.1:{api.port(8000)}", timeout=6)
-
-
-@pytest.fixture(scope="module")
-def net() -> Iterator[str]:
-    docker("build", "--quiet", "--tag", IMAGE, "--file", "shop/api/Dockerfile", str(ROOT))
-    with network() as name:
-        yield name
-
-
-@pytest.fixture(scope="module")
-def db(net: str) -> Iterator[ShopDb]:
-    with shop_db(net) as running:
-        yield running
 
 
 @pytest.fixture(scope="module")

@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import psycopg
-from psycopg import AsyncConnection
+from psycopg import AsyncConnection, sql
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
@@ -73,6 +73,12 @@ async def list_products(conn: AsyncConnection) -> list[dict[str, object]]:
         return await cur.fetchall()
 
 
+async def flag_is_on(conn: AsyncConnection, name: str) -> bool:
+    cur = await conn.execute("SELECT enabled FROM feature_flags WHERE name = %s", (name,))
+    row = await cur.fetchone()
+    return row is not None and bool(row[0])
+
+
 async def create_cart(conn: AsyncConnection, items: list[tuple[int, int]]) -> UUID:
     async with conn.transaction(), conn.cursor() as cur:
         await cur.execute("INSERT INTO carts DEFAULT VALUES RETURNING id")
@@ -89,7 +95,7 @@ async def create_cart(conn: AsyncConnection, items: list[tuple[int, int]]) -> UU
         return cart_id
 
 
-async def place_order(conn: AsyncConnection, cart_id: UUID) -> tuple[int, int]:
+async def place_order(conn: AsyncConnection, cart_id: UUID, amount_column: str) -> tuple[int, int]:
     """Turn a cart into an order. The cart is removed, so it cannot be ordered twice."""
     async with conn.transaction(), conn.cursor() as cur:
         await cur.execute("SELECT 1 FROM carts WHERE id = %s FOR UPDATE", (cart_id,))
@@ -97,12 +103,12 @@ async def place_order(conn: AsyncConnection, cart_id: UUID) -> tuple[int, int]:
             raise CartNotFoundError
         try:
             await cur.execute(
-                """INSERT INTO orders (cart_id, amount_paise)
+                sql.SQL("""INSERT INTO orders (cart_id, {amount})
                    SELECT i.cart_id, sum(i.qty * p.price_paise)
                    FROM cart_items i JOIN products p ON p.id = i.product_id
                    WHERE i.cart_id = %s
                    GROUP BY i.cart_id
-                   RETURNING id, amount_paise""",
+                   RETURNING id, {amount}""").format(amount=sql.Identifier(amount_column)),
                 (cart_id,),
             )
         except psycopg.Error as error:
