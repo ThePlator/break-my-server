@@ -495,6 +495,9 @@ The API starts at about 55 MB with a 256 MB cap. Filling the rest in 75 s at 10 
 - **Outcomes:** loading, “Paid” and failure differ in shape and text, not only colour. The API’s customer message is shown as it is.
 - **Trying again:** a failed checkout keeps its cart. The API removes a cart when it is ordered, so trying again cannot order it twice.
 - **When the API is down:** nginx answers 503 with the code `unavailable`, or 504 with `no_answer` if a connection was made but no reply came.
+- **Shutter:** a shutter covers the shelves until the price list loads. If it cannot load, the shutter stays down with the reason and a button to try again.
+- **Drawings and shelves:** `src/goods.ts` ties the 12 seed product IDs to a drawing in `public/goods.svg` and to a shelf for filtering. A product it does not know is shown as a parcel, under “Everything” only. A new seed product needs both, and a test checks this.
+- **Nothing is stored:** the bill and the list of paid orders live only in the open page.
 - **Logs:** one JSON line per request, in the same format as the API.
 
 ### Compose template

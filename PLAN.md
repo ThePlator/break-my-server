@@ -117,6 +117,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | 2026-12-22 | Python 3.14, with `uv.lock` committed and CI actions pinned to exact commits | Every machine and CI run uses the same versions |
 | 2026-12-22 | Folders are created by the task that first needs them | Git does not keep empty folders |
 | 2026-12-22 | The shop website is a static page served by nginx, not Next.js | It is one page, and nginx needs far less than the 128 MB cap |
+| 2026-12-22 | Product drawings belong to the website, keyed by seed product ID | The shop API and database stay as they are, so the disasters do not change |
 | 2026-12-22 | One codebase builds both shop API versions | They differ in one statement, and two copies would drift apart |
 | 2026-12-22 | The disaster never enters workflow history | Agent workers can reach Temporal |
 
@@ -145,6 +146,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-22: Shop website redesigned after 1.5: illustrated shelves, search, an editable bill, repeat orders, and a shutter that stays down when the shop cannot load.
 - 2026-12-22: 1.5 finished. Visitors can order from the shop page on a desktop or phone, and a stuck or broken shop shows a clear failure.
 - 2026-12-22: 1.4 finished. The leak crashes the shop API after 76 s at 10 carts a second, using 270 kB a cart (the first guess was 235 kB). `v2` fails only at checkout.
 - 2026-12-22: 1.3 finished. The shop API takes orders, and a locked database stops checkout but not browsing. Startup measured at 11.8 s.

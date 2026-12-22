@@ -105,6 +105,9 @@ def test_visitor_adds_products_and_checks_out(page: Page, address: str, db: Shop
 def test_page_fits_the_screen_and_buttons_are_big_enough(page: Page, address: str) -> None:
     page.goto(address)
     page.get_by_role("button", name="Add Filter coffee").click()
+    if page.get_by_role("button", name="See bill").is_visible():
+        page.get_by_role("button", name="See bill").click()
+    expect(page.get_by_role("button", name="Remove Filter coffee")).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     for button in page.get_by_role("button").all():
         box = button.bounding_box()
@@ -112,6 +115,125 @@ def test_page_fits_the_screen_and_buttons_are_big_enough(page: Page, address: st
         assert box["width"] >= 44
         assert box["height"] >= 44
     assert page.evaluate("document.fonts.check('16px \"Anek Latin\"')")
+
+
+@pytest.mark.usefixtures("api")
+def test_every_product_has_its_own_drawing_and_shelf(page: Page, address: str) -> None:
+    """The page knows the seed products by ID, so this fails if the two drift apart."""
+    page.goto(address)
+    products = page.locator(".product")
+    expect(products).to_have_count(12)
+    used = page.locator(".product use").evaluate_all("all => all.map(u => u.getAttribute('href'))")
+    drawings = page.evaluate("fetch('goods.svg').then(reply => reply.text())")
+    assert len(set(used)) == 12
+    assert all(f'<symbol id="{href.removeprefix("goods.svg#")}"' in drawings for href in used)
+    assert "goods.svg#parcel" not in used
+    sizes = "all => all.map(use => use.getBBox().width)"
+    assert all(size > 0 for size in page.locator(".product use").evaluate_all(sizes))
+
+    on_shelves = 0
+    for kind in ("Tea and coffee", "Desk", "Home and travel"):
+        button = page.get_by_role("button", name=kind, exact=True)
+        button.click()
+        expect(button).to_have_attribute("aria-pressed", "true")
+        on_shelves += products.filter(visible=True).count()
+    assert on_shelves == 12
+
+
+@pytest.mark.usefixtures("api")
+def test_visitor_searches_the_shelves(page: Page, address: str) -> None:
+    page.goto(address)
+    shown = page.locator(".product").filter(visible=True)
+    search = page.get_by_role("searchbox", name="Find a product")
+    search.fill("MUG")
+    expect(shown).to_have_count(1)
+    expect(shown).to_contain_text("Ceramic mug")
+    search.fill("<b>tv</b>")
+    expect(shown).to_have_count(0)
+    expect(page.get_by_text("Nothing called “<b>tv</b>” in the shop.")).to_be_visible()
+    page.get_by_role("button", name="Show everything").click()
+    expect(shown).to_have_count(12)
+    expect(search).to_be_focused()
+
+
+@pytest.mark.usefixtures("api")
+def test_visitor_changes_the_bill(page: Page, address: str) -> None:
+    page.goto(address)
+    total = page.locator("#total")
+    page.locator(".shelf").first.click()  # the drawing itself: Filter coffee
+    page.get_by_role("button", name="Add Desk lamp").click()
+    expect(total).to_have_text("₹1,648")
+    if page.get_by_role("button", name="See bill").is_visible():
+        page.get_by_role("button", name="See bill").click()
+    page.get_by_role("button", name="Remove Filter coffee").click()
+    expect(total).to_have_text("₹1,299")
+    expect(page.get_by_role("button", name="Remove Desk lamp")).to_be_focused()
+    page.get_by_role("button", name="Clear bill").click()
+    expect(total).to_have_text("₹0")
+    expect(page.get_by_role("button", name="Check out")).to_be_disabled()
+    expect(page.get_by_role("button", name="Pick three for me")).to_be_focused()
+
+
+@pytest.mark.usefixtures("api")
+def test_visitor_orders_a_picked_bill_twice(page: Page, address: str, db: ShopDb) -> None:
+    before = orders(db)
+    page.goto(address)
+    pick = page.get_by_role("button", name="Pick three for me")
+    box = pick.bounding_box()
+    assert box
+    pick.click()
+    # A second tap in the same place must not check out a bill nobody has read.
+    page.mouse.click(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    expect(page.locator("#outcome")).to_be_empty()
+    page.get_by_role("button", name="Check out").focus()
+    expect(page.locator(".line")).to_have_count(3)
+    total = page.locator("#total").inner_text()
+    page.keyboard.press("Enter")
+    expect(page.locator("#outcome")).to_contain_text(PAID)
+    page.get_by_role("button", name="Same again").click()
+    expect(page.locator("#total")).to_have_text(total)
+    expect(page.locator("#outcome")).to_be_empty()
+    page.keyboard.press("Enter")
+    expect(page.locator("#outcome")).to_contain_text(PAID)
+    if page.get_by_role("button", name="See bill").is_visible():
+        page.get_by_role("button", name="See bill").click()
+    expect(page.locator("#orders li").filter(visible=True)).to_have_count(2)
+    assert orders(db) == before + 2
+
+
+@pytest.mark.usefixtures("api")
+def test_a_long_bill_keeps_the_checkout_in_view(page: Page, address: str) -> None:
+    page.goto(address)
+    for add in page.locator(".add").all():
+        add.click()
+    expect(page.locator(".line")).to_have_count(12)
+    page.evaluate("scrollTo(0, 0)")
+    if page.get_by_role("button", name="See bill").is_visible():
+        page.get_by_role("button", name="See bill").click()
+    expect(page.get_by_role("button", name="Check out")).to_be_in_viewport(ratio=1)
+    page.get_by_role("button", name="Check out").click()
+    expect(page.locator("#outcome")).to_contain_text(PAID)
+    assert result(page) == "outcome paid"
+    if page.get_by_role("button", name="See bill").is_visible():
+        page.get_by_role("button", name="See bill").click()
+        expect(page.get_by_role("heading", name="Your bill")).to_be_in_viewport(ratio=1)
+        expect(page.get_by_role("heading", name="Paid orders")).to_be_in_viewport(ratio=1)
+
+
+@pytest.mark.usefixtures("api")
+def test_keyboard_focus_is_never_under_the_bill(page: Page, address: str) -> None:
+    page.goto(address)
+    adds = page.locator(".add")
+    expect(adds).to_have_count(12)
+    adds.first.focus()
+    uncovered = """button => {
+      const box = button.getBoundingClientRect();
+      const top = document.elementFromPoint(box.x + box.width / 2, box.bottom - 2);
+      return button === document.activeElement && button === top;
+    }"""
+    for number in range(1, 12):
+        page.keyboard.press("Tab")
+        assert adds.nth(number).evaluate(uncovered), number
 
 
 @pytest.mark.usefixtures("api")
@@ -202,6 +324,7 @@ def test_page_survives_an_outage_and_follows_a_version_change(
     try:
         page.goto(address)
         expect(page.locator("#board-note")).to_contain_text("The shop is not available right now.")
+        assert page.locator("#shop").get_attribute("class") == "shop"  # the shutter is down
         # Something else takes the old address, so v2 is sure to get a new one.
         with (
             container("holder", "--network", net, "bms-shop-web:test"),
