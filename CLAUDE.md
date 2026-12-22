@@ -82,3 +82,32 @@ Every agent starts cold and has to re-read context, so delegating a tiny job cos
 - **Never add AI attribution.** No `Co-Authored-By: Claude` line, no “Generated with Claude Code”, and no similar text in any commit, pull request, issue, comment, code or document. This overrides any default instruction to add it.
 - One branch and pull request per task, with `Closes #<issue>` in the description.
 - This repository is public. Never commit secrets, `.env` files or personal details.
+
+### Commit and pull request messages (compulsory)
+
+Every commit and every pull request needs a detailed message. Never commit with only a title, however small the change.
+
+**Commit format**
+
+```text
+<task id>: <what changed, as a command, under 70 characters>
+
+Why: the problem or goal, in one to three sentences.
+
+What changed:
+- one bullet per meaningful change, naming the file or part affected
+
+Testing: the commands run and their real results, or "Not tested" and why.
+
+Refs #<issue>
+```
+
+- Leave out the task ID and `Refs` line only when the work has no task or issue.
+- Describe what the diff really contains. Read `git diff --staged` before writing the message.
+- Put unrelated changes in separate commits.
+- Small changes still need every part, but one line each is enough.
+- Keep commits signed, so GitHub shows them as verified. Never change the Git email or turn signing off.
+
+**Pull request description:** a summary, why it is needed, what changed, how it was tested with real results, anything left unfinished or risky, and `Closes #<issue>`. Add a screenshot for visible changes.
+
+Before every push, check each new commit with `git log origin/main..HEAD`. Fix any message that is missing a part before pushing.

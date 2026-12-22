@@ -5,9 +5,9 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 1, Shop and disasters
-- **Next task:** 1.1 ([#1](https://github.com/ThePlator/break-my-server/issues/1))
+- **Next task:** 1.2 ([#2](https://github.com/ThePlator/break-my-server/issues/2))
 - **In progress:** nothing
-- **Blocked:** nothing. Docker Compose is not installed on the development machine yet; task 1.1 covers it.
+- **Blocked:** nothing
 
 ## How to use this file
 
@@ -30,7 +30,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Done | Task | Issue | Who | Needs |
 | --- | --- | --- | --- | --- |
-| [ ] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
+| [x] | 1.1 Set up the repository and tooling | [#1](https://github.com/ThePlator/break-my-server/issues/1) | implementer | none |
 | [ ] | 1.2 Create the shop database and seed data | [#2](https://github.com/ThePlator/break-my-server/issues/2) | implementer | 1.1 |
 | [ ] | 1.3 Build shop API v1 | [#3](https://github.com/ThePlator/break-my-server/issues/3) | implementer | 1.2 |
 | [ ] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
@@ -114,6 +114,8 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | 2026-12-22 | The LLD wins where it differs from the HLD | Working out the details exposed 11 problems, listed in LLD section 1 |
 | 2026-12-22 | A small sandbox manager is the only service that can create containers | The gateway and injector must not be able to |
 | 2026-12-22 | One fix attempt is one diagnosis with up to two actions | The memory leak needs two |
+| 2026-12-22 | Python 3.14, with `uv.lock` committed and CI actions pinned to exact commits | Every machine and CI run uses the same versions |
+| 2026-12-22 | Folders are created by the task that first needs them | Git does not keep empty folders |
 | 2026-12-22 | The disaster never enters workflow history | Agent workers can reach Temporal |
 
 ## Still to decide
@@ -141,4 +143,5 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-22: 1.1 finished. Workspace, checks and CI work, and Docker Compose 2.40.3 is installed.
 - 2026-12-22: PRD, HLD, LLD and README written. Project split into 34 issues across 7 milestones.
