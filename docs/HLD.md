@@ -82,7 +82,7 @@ flowchart TB
 - **Public edge.** Caddy is the only container with open ports. The website calls only the control API.
 - **Platform network.** Every service that holds data or power. Postgres is used by most services; those lines are left out to keep the picture readable.
 - **Agent workers.** The only containers that may call the internet, and only the model provider. They reach a sandbox only through the gateway, with a token for one sandbox.
-- **Sandbox networks.** Each sandbox gets its own Docker network marked `internal`, so it has no internet and cannot see other sandboxes. The sandbox manager connects the gateway, injector, health checker and Prometheus to each new sandbox network, and disconnects them when it is wiped.
+- **Sandbox networks.** Each sandbox gets its own Docker network marked `internal` and `isolated`, so it has no internet and cannot see other sandboxes or the host. The sandbox manager connects the gateway, injector, health checker and Prometheus to each new sandbox network, and disconnects them when it is wiped.
 - **The socket proxy.** Highlighted because it is the only door to Docker for the control API, gateway and injector. It cannot create containers, mount folders or run commands inside them.
 - **Sandbox manager.** The only service that can create containers. It holds the Docker socket itself, so its API is kept tiny: create or wipe a sandbox by ID, from one fixed template. The agent, gateway and injector cannot call it.
 

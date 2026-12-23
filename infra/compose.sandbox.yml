@@ -1,0 +1,74 @@
+# One complete shop, cut off from everything else. Start it with infra/sandbox.sh, not with
+# `docker compose up`: api-v2 must be created but not started. LLD section 5 explains the design.
+name: bms-sbx-${SBX:?}
+
+x-shop: &shop
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  pids_limit: 128
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: "2", tag: "{{.Name}}"}
+
+x-api: &api
+  <<: *shop
+  user: "10001"
+  read_only: true
+  # Equal limits mean no swap, so the memory leak takes as long as planned.
+  mem_limit: 256m
+  memswap_limit: 256m
+  cpus: 0.5
+  environment:
+    PGHOST: db
+    PGDATABASE: shop
+    PGUSER: shop_app
+    PGPASSWORD: ${SHOP_APP_PASSWORD:?}
+  # Only one version runs at a time, so `api` is always the running one. Platform services
+  # join several sandbox networks at once and use the second name.
+  networks: {sbx: {aliases: [api, "api-${SBX}"]}}
+
+services:
+  web:
+    <<: *shop
+    image: ${REGISTRY:?}/shop-web:${TAG:?}
+    container_name: bms-sbx-${SBX}-web
+    read_only: true
+    tmpfs: [/tmp]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
+    networks: [sbx]
+
+  api-v1:
+    <<: *api
+    image: ${REGISTRY}/shop-api:v1
+    container_name: bms-sbx-${SBX}-api-v1
+
+  api-v2:
+    <<: *api
+    image: ${REGISTRY}/shop-api:v2
+    container_name: bms-sbx-${SBX}-api-v2
+
+  db:
+    <<: *shop
+    image: ${REGISTRY}/shop-db:${TAG}
+    container_name: bms-sbx-${SBX}-db
+    # The image starts as root to prepare its data folder, then becomes `postgres`.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      SHOP_APP_PASSWORD: ${SHOP_APP_PASSWORD}
+      SHOP_OPS_PASSWORD: ${SHOP_OPS_PASSWORD:?}
+    networks: [sbx]
+
+networks:
+  sbx:
+    name: bms-sbx-${SBX}
+    internal: true
+    driver_opts:
+      # `internal` alone still lets containers reach services on the host itself.
+      com.docker.network.bridge.gateway_mode_ipv4: isolated

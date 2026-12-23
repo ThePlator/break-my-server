@@ -30,13 +30,14 @@ select = ["F", "E", "W", "I", "N", "B", "UP", "ASYNC", "S", "PT", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"] # tests use assert
 "packages/bms_testing/**" = ["S603", "S607"] # runs docker
+"infra/tests/**" = ["S101", "S603"] # runs sandbox.sh
 
 [tool.mypy]
 strict = true
-files = ["packages", "shop"]
+files = ["packages", "shop", "infra"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "shop"]
+testpaths = ["packages", "shop", "infra"]
 addopts = ["-n=4", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
 xfail_strict = true
 

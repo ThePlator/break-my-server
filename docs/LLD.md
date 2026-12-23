@@ -505,7 +505,7 @@ The API starts at about 55 MB with a 256 MB cap. Filling the rest in 75 s at 10 
 `infra/compose.sandbox.yml`, shortened:
 
 ```yaml
-name: bms-sbx-${SBX}
+name: bms-sbx-${SBX:?}
 x-shop: &shop
   restart: unless-stopped
   security_opt: ["no-new-privileges:true"]
@@ -519,6 +519,7 @@ x-api: &api
   mem_limit: 256m
   memswap_limit: 256m
   cpus: 0.5
+  environment: {PGHOST: db, PGDATABASE: shop, PGUSER: shop_app, PGPASSWORD: "${SHOP_APP_PASSWORD:?}"}
   networks: {sbx: {aliases: [api, "api-${SBX}"]}}
 services:
   web:
@@ -528,6 +529,8 @@ services:
     read_only: true
     tmpfs: [/tmp]
     mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.25
     networks: [sbx]
   api-v1:
     <<: *api
@@ -543,8 +546,11 @@ services:
     container_name: bms-sbx-${SBX}-db
     cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 0.5
+    environment: # POSTGRES_PASSWORD, SHOP_APP_PASSWORD, SHOP_OPS_PASSWORD
     networks: [sbx]
-  agent:
+  agent: # added in step 5, once its image exists
     image: ${REGISTRY}/agent-worker:${TAG}
     container_name: bms-agent-${SBX}
     restart: always
@@ -552,13 +558,19 @@ services:
     env_file: ["/run/bms/agent-${SBX}.env"]
     networks: [platform, egress]
 networks:
-  sbx: {name: "bms-sbx-${SBX}", internal: true}
+  sbx:
+    name: "bms-sbx-${SBX}"
+    internal: true
+    driver_opts: {com.docker.network.bridge.gateway_mode_ipv4: isolated}
   platform: {external: true, name: bms-platform}
   egress: {external: true, name: bms-egress}
 ```
 
 - **Names, not `api`, from outside.** The gateway and checker join up to four sandbox networks, and all four have a container called `api`. Platform services must use `api-<sandbox id>` or the full container name.
 - **`memswap_limit` equals `mem_limit`,** so the leak cannot spill into swap and take longer than planned.
+- **`internal` is not enough.** It blocks the internet, but a container can still reach any service listening on the host through the network’s gateway address. `gateway_mode_ipv4: isolated` removes that address. It needs Docker 28 or newer.
+- **Passwords** are three new random values for each sandbox, passed as environment variables. Compose refuses to start if one is missing. Wiping needs none of them: `docker compose --project-name bms-sbx-<id> down --volumes` finds everything by label.
+- **On a laptop,** `infra/sandbox.sh start [id] [port]` builds the images and starts a sandbox, and `infra/sandbox.sh wipe [id]` removes it. With a port it adds `infra/compose.dev.yml`, which opens the website on `127.0.0.1`. The website container can then reach the laptop, so this file is never used on the server. A start that fails is wiped again.
 
 ## 6. Sandbox manager and socket proxy
 

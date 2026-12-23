@@ -5,7 +5,7 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 1, Shop and disasters
-- **Next task:** 1.6 ([#6](https://github.com/ThePlator/break-my-server/issues/6))
+- **Next task:** 1.7 ([#7](https://github.com/ThePlator/break-my-server/issues/7))
 - **In progress:** nothing
 - **Blocked:** nothing
 
@@ -35,7 +35,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | [x] | 1.3 Build shop API v1 | [#3](https://github.com/ThePlator/break-my-server/issues/3) | implementer | 1.2 |
 | [x] | 1.4 Add the memory leak and shop API v2 | [#4](https://github.com/ThePlator/break-my-server/issues/4) | implementer | 1.3 |
 | [x] | 1.5 Build the shop website | [#5](https://github.com/ThePlator/break-my-server/issues/5) | implementer | 1.3 |
-| [ ] | 1.6 Write the sandbox Compose template | [#6](https://github.com/ThePlator/break-my-server/issues/6) | implementer | 1.4, 1.5 |
+| [x] | 1.6 Write the sandbox Compose template | [#6](https://github.com/ThePlator/break-my-server/issues/6) | implementer | 1.4, 1.5 |
 | [ ] | 1.7 Write inject and reset commands for each disaster | [#7](https://github.com/ThePlator/break-my-server/issues/7) | implementer | 1.6 |
 | [ ] | 1.8 Fix every disaster by hand and measure memory | [#8](https://github.com/ThePlator/break-my-server/issues/8) | main | 1.7 |
 
@@ -119,6 +119,8 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | 2026-12-22 | The shop website is a static page served by nginx, not Next.js | It is one page, and nginx needs far less than the 128 MB cap |
 | 2026-12-22 | Product drawings belong to the website, keyed by seed product ID | The shop API and database stay as they are, so the disasters do not change |
 | 2026-12-22 | One codebase builds both shop API versions | They differ in one statement, and two copies would drift apart |
+| 2026-12-23 | Sandbox networks are `isolated` as well as `internal` | `internal` alone let a container reach services on the host |
+| 2026-12-23 | The sandbox template has no agent container until step 5 | Its image does not exist yet, and Compose would fail to create it |
 | 2026-12-22 | The disaster never enters workflow history | Agent workers can reach Temporal |
 
 ## Still to decide
@@ -146,6 +148,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-23: 1.6 finished. `infra/sandbox.sh start` runs a sealed shop in about 15 s, and three ran side by side without clashing.
 - 2026-12-22: Shop website redesigned after 1.5: illustrated shelves, search, an editable bill, repeat orders, and a shutter that stays down when the shop cannot load.
 - 2026-12-22: 1.5 finished. Visitors can order from the shop page on a desktop or phone, and a stuck or broken shop shows a clear failure.
 - 2026-12-22: 1.4 finished. The leak crashes the shop API after 76 s at 10 carts a second, using 270 kB a cart (the first guess was 235 kB). `v2` fails only at checkout.
