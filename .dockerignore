@@ -5,3 +5,7 @@
 !shop/api/pyproject.toml
 !shop/api/src
 **/__pycache__
+!packages/bms_common/pyproject.toml
+!packages/bms_common/src
+!disasters/pyproject.toml
+!disasters/src

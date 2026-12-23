@@ -85,13 +85,23 @@ Start the shop and open http://127.0.0.1:8080:
 infra/sandbox.sh start devbox 8080
 ```
 
-Remove it again:
+Break it with `db_lock`, `memory_leak`, `bad_release` or `nothing_wrong`, then undo it:
+
+```bash
+uv run disaster inject db_lock devbox
+```
+
+```bash
+uv run disaster reset devbox
+```
+
+Remove the shop when you are done:
 
 ```bash
 infra/sandbox.sh wipe devbox
 ```
 
-Causing disasters comes next. [PLAN.md](PLAN.md) shows what is done and what comes next.
+Monitoring and the repair agent come next. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
 
