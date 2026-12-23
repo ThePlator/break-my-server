@@ -3,8 +3,11 @@ name = "bms-testing"
 version = "0.0.0"
 description = "Helpers that run the real containers in tests"
 requires-python = ">=3.14"
-dependencies = ["psycopg[binary]"]
+dependencies = ["bms-common", "psycopg[binary]"]
 
 [build-system]
 requires = ["uv_build>=0.11.11,<0.12"]
 build-backend = "uv_build"
+
+[tool.uv.sources]
+bms-common = { workspace = true }

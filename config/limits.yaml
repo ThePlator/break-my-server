@@ -1,0 +1,3 @@
+# Every limit in one place (LLD section 3). Each task adds the ones it uses.
+health:
+  leak_carts_per_s: 10 # shop traffic in every disaster; it is what fills the leak

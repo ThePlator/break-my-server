@@ -381,7 +381,7 @@ Each disaster is a real fault in a real container, caused by the injector and in
 | Evidence the agent can find | `list_db_locks` shows one session blocking every checkout; `list_db_sessions` shows it “idle in transaction” for minutes; API logs show statement timeouts on `orders` |
 | Wrong fixes and why | Restarting the API changes nothing, because the lock is in the database. Restarting the database works but is a heavy hammer, and the report should note it |
 | Correct fix | `end_db_session` on the blocking session |
-| Reset | Restore the database from its seed snapshot |
+| Reset | The injector closes its session |
 
 The injector’s session must use the same database user as the shop, so the gateway’s “shop user only” check allows ending it. Otherwise the correct fix would be blocked.
 
@@ -394,7 +394,7 @@ The injector’s session must use the same database user as the shop, so the gat
 | Evidence the agent can find | API memory climbing to its cap; restart count rising; out-of-memory kills in `get_service_status`; the flag changed shortly before the first failure |
 | Wrong fixes and why | A restart alone works for about a minute, then the leak returns, so the 2-minute verification catches it |
 | Correct fix | `set_feature_flag cart_cache_v2 off`, then `restart_service api` |
-| Reset | Flag off, API restarted, database from snapshot |
+| Reset | Flag off, API restarted |
 
 The health checker also adds about 10 carts a second (start value) so memory fills in 60 to 90 seconds. Tune both numbers until a plain restart always fails inside the 2-minute window.
 
@@ -407,7 +407,7 @@ The health checker also adds about 10 carts a second (start value) so memory fil
 | Evidence the agent can find | Release history shows `v2` deployed just before failures began; API logs show the checkout error; database logs show `column "total_paise" does not exist` errors |
 | Wrong fixes and why | The database errors point at the database, but they come from `v2` asking for a column that does not exist. Restarting anything keeps `v2` running |
 | Correct fix | `rollback_release v1`: the gateway stops `api-v2` and starts `api-v1` |
-| Reset | API back to `v1`, deploy record cleared, database from snapshot |
+| Reset | API back to `v1`, deploy record deleted |
 
 ### Control case: nothing broken
 
@@ -754,12 +754,8 @@ break-my-server/
   shop/
     web/                 shop website
     api/                 shop API, built as v1 (good) and v2 (asks for a missing column)
-    db/                  schema, seed data, snapshot script
-  disasters/
-    db_lock.py
-    memory_leak.py
-    bad_release.py
-    nothing_wrong.py     noisy logs, nothing broken
+    db/                  schema and seed data
+  disasters/             the four disasters, their reset, and the `disaster` command
   eval/
     cli.py               the bms eval command
     agents/              llm, restart_all, scripted

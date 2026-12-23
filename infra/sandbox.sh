@@ -30,7 +30,11 @@ build() {
 
 password() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
-wipe() { docker compose --project-name "$project" down --volumes --timeout 2; }
+wipe() {
+  # A disaster's injector sits on the sandbox network, which cannot be removed before it.
+  docker rm --force "bms-injector-$SBX" >/dev/null 2>&1 || true
+  docker compose --project-name "$project" down --volumes --timeout 2
+}
 
 start() {
   # New passwords would not match those in an existing database.

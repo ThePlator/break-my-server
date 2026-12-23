@@ -1,20 +1,16 @@
 """Starts real sandboxes from the template and checks what they can do and reach."""
 
 import json
-import os
-import secrets
 import socket
-import subprocess
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from ipaddress import ip_network
-from typing import Any
 
 import httpx
 import pytest
 
-from bms_testing import ROOT, Container, docker
+from bms_common.ids import new_sandbox_id
+from bms_testing import Sandbox, docker, sandbox_script
 
 SERVICES = ("web", "api-v1", "api-v2", "db")
 MB = 1024 * 1024
@@ -31,15 +27,6 @@ except OSError as error:
 """
 
 
-def script(*args: str) -> subprocess.CompletedProcess[str]:
-    command = [str(ROOT / "infra/sandbox.sh"), *args]
-    # A project name left in the shell must not move the sandbox to another project.
-    env = {**os.environ, "COMPOSE_PROJECT_NAME": "bms-test-wrong-name"}
-    return subprocess.run(
-        command, capture_output=True, text=True, check=False, timeout=240, env=env
-    )
-
-
 def leftovers(sandbox_id: str) -> str:
     label = f"label=com.docker.compose.project=bms-sbx-{sandbox_id}"
     return (
@@ -49,43 +36,33 @@ def leftovers(sandbox_id: str) -> str:
     )
 
 
-@dataclass(frozen=True)
-class Sandbox:
-    id: str
+def address(box: Sandbox, service: str) -> str:
+    return str(
+        box.inspect(service)["NetworkSettings"]["Networks"][f"bms-sbx-{box.id}"]["IPAddress"]
+    )
 
-    def __getitem__(self, service: str) -> Container:
-        return Container(f"bms-sbx-{self.id}-{service}")
 
-    def inspect(self, service: str) -> dict[str, Any]:
-        found: dict[str, Any] = json.loads(docker("inspect", self[service].name))[0]
-        return found
-
-    def address(self, service: str) -> str:
-        networks = self.inspect(service)["NetworkSettings"]["Networks"]
-        return str(networks[f"bms-sbx-{self.id}"]["IPAddress"])
-
-    def connect(self, host: str, port: int) -> str:
-        """Try a connection from inside the sandbox."""
-        python = ("/app/.venv/bin/python", "-c", CONNECT)
-        return docker("exec", self["api-v1"].name, *python, host, str(port))
+def connect(box: Sandbox, host: str, port: int) -> str:
+    """Try a connection from inside the sandbox."""
+    python = ("/app/.venv/bin/python", "-c", CONNECT)
+    return docker("exec", box["api-v1"].name, *python, host, str(port))
 
 
 @pytest.fixture(scope="module")
 def sandboxes() -> Iterator[list[Sandbox]]:
     """Two sealed sandboxes, and a third one opened for a local browser."""
-    letters = "abcdefghijklmnopqrstuvwxyz234567"
-    made = [Sandbox("".join(secrets.choice(letters) for _ in range(6))) for _ in range(3)]
+    made = [Sandbox(new_sandbox_id()) for _ in range(3)]
     try:
-        built = script("build")
+        built = sandbox_script("build")
         assert built.returncode == 0, built.stderr
         commands = [("start", box.id) for box in made[:2]] + [("start", made[2].id, "0")]
         with ThreadPoolExecutor() as pool:
-            for started in pool.map(lambda command: script(*command), commands):
+            for started in pool.map(lambda command: sandbox_script(*command), commands):
                 assert started.returncode == 0, started.stderr
         yield made
     finally:
         with ThreadPoolExecutor() as pool:
-            list(pool.map(lambda box: script("wipe", box.id), made))
+            list(pool.map(lambda box: sandbox_script("wipe", box.id), made))
 
 
 def test_the_good_release_runs_and_the_bad_one_waits(sandboxes: list[Sandbox]) -> None:
@@ -115,15 +92,15 @@ print(post("checkout", cart)["amount_paise"])
 def test_a_sandbox_reaches_only_itself(sandboxes: list[Sandbox]) -> None:
     first, second = sandboxes[:2]
     # The same check does connect where it should, so the failures below mean something.
-    assert first.connect("web", 8080) == "open"
-    assert first.connect(f"api-{first.id}", 8000) == "open"
-    assert first.connect("db", 5432) == "open"
+    assert connect(first, "web", 8080) == "open"
+    assert connect(first, f"api-{first.id}", 8000) == "open"
+    assert connect(first, "db", 5432) == "open"
 
-    assert first.connect("1.1.1.1", 443) != "open"
-    assert first.connect("example.com", 443) == "gaierror"  # nor can it ask a DNS server
-    assert first.connect(f"api-{second.id}", 8000) == "gaierror"
+    assert connect(first, "1.1.1.1", 443) != "open"
+    assert connect(first, "example.com", 443) == "gaierror"  # nor can it ask a DNS server
+    assert connect(first, f"api-{second.id}", 8000) == "gaierror"
     for service, port in (("web", 8080), ("api-v1", 8000), ("db", 5432)):
-        assert first.connect(second.address(service), port) != "open"
+        assert connect(first, address(second, service), port) != "open"
 
     network = json.loads(docker("network", "inspect", f"bms-sbx-{first.id}"))[0]
     # Checked as well as tried, because a firewall on the host could hide a missing setting.
@@ -131,7 +108,7 @@ def test_a_sandbox_reaches_only_itself(sandboxes: list[Sandbox]) -> None:
     assert network["Options"]["com.docker.network.bridge.gateway_mode_ipv4"] == "isolated"
     host = str(ip_network(network["IPAM"]["Config"][0]["Subnet"])[1])
     with socket.create_server(("0.0.0.0", 0)) as listening:  # noqa: S104
-        assert first.connect(host, listening.getsockname()[1]) != "open"
+        assert connect(first, host, listening.getsockname()[1]) != "open"
 
     for service in SERVICES:
         settings = first.inspect(service)
@@ -180,7 +157,7 @@ def test_a_release_swaps_the_api_behind_the_same_page(sandboxes: list[Sandbox]) 
 
 
 def test_starting_an_existing_sandbox_is_refused(sandboxes: list[Sandbox]) -> None:
-    again = script("start", sandboxes[0].id)
+    again = sandbox_script("start", sandboxes[0].id)
     assert again.returncode == 1
     assert "already exists" in again.stderr
 
@@ -188,7 +165,7 @@ def test_starting_an_existing_sandbox_is_refused(sandboxes: list[Sandbox]) -> No
 @pytest.mark.usefixtures("sandboxes")  # only for the built images
 def test_a_failed_start_leaves_nothing() -> None:
     with socket.create_server(("127.0.0.1", 0)) as taken:
-        failed = script("start", "failed", str(taken.getsockname()[1]))
+        failed = sandbox_script("start", "failed", str(taken.getsockname()[1]))
     assert failed.returncode == 1
     assert "did not start" in failed.stderr
     assert leftovers("failed") == ""
@@ -196,7 +173,7 @@ def test_a_failed_start_leaves_nothing() -> None:
 
 @pytest.mark.parametrize("bad", ["short", "UPPERS", "has018", "abcdef7", "../../"])
 def test_bad_sandbox_ids_are_refused(bad: str) -> None:
-    assert script("start", bad).returncode == 2
+    assert sandbox_script("start", bad).returncode == 2
 
 
 def test_wiping_leaves_nothing_and_can_be_repeated(sandboxes: list[Sandbox]) -> None:
@@ -205,7 +182,7 @@ def test_wiping_leaves_nothing_and_can_be_repeated(sandboxes: list[Sandbox]) -> 
     assert volumes
     assert leftovers(box.id)
     for _ in range(2):
-        assert script("wipe", box.id).returncode == 0
+        assert sandbox_script("wipe", box.id).returncode == 0
         assert leftovers(box.id) == ""
     assert sandboxes[0].inspect("web")["State"]["Health"]["Status"] == "healthy"
     assert not set(volumes) & set(docker("volume", "ls", "--quiet").splitlines())

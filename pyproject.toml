@@ -9,17 +9,18 @@ dependencies = ["bms-common"]
 package = false
 
 [tool.uv.workspace]
-members = ["packages/*", "shop/api"]
+members = ["packages/*", "shop/api", "disasters"]
 
 [tool.uv.sources]
 bms-common = { workspace = true }
+bms-disasters = { workspace = true }
 bms-shop-api = { workspace = true }
 bms-testing = { workspace = true }
 
 [tool.ruff]
 line-length = 100
 target-version = "py314"
-src = ["packages/*/src", "shop/api/src"]
+src = ["packages/*/src", "shop/api/src", "disasters/src"]
 extend-exclude = ["*.md"] # samples in the docs are laid out for reading
 
 [tool.ruff.lint]
@@ -30,19 +31,23 @@ select = ["F", "E", "W", "I", "N", "B", "UP", "ASYNC", "S", "PT", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"] # tests use assert
 "packages/bms_testing/**" = ["S603", "S607"] # runs docker
-"infra/tests/**" = ["S101", "S603"] # runs sandbox.sh
+"disasters/tests/**" = ["S101", "S603", "S607", "S608"] # runs the disaster command
 
 [tool.mypy]
 strict = true
-files = ["packages", "shop", "infra"]
+files = ["packages", "shop", "infra", "disasters"]
+# Test folders are not packages, so two files may share a name such as conftest.py.
+explicit_package_bases = true
+mypy_path = ["packages/bms_common/src", "packages/bms_testing/src", "shop/api/src", "disasters/src"]
 
 [tool.pytest.ini_options]
-testpaths = ["packages", "shop", "infra"]
+testpaths = ["packages", "shop", "infra", "disasters"]
 addopts = ["-n=4", "--dist=loadfile", "--import-mode=importlib", "--strict-markers", "--strict-config"]
 xfail_strict = true
 
 [dependency-groups]
 dev = [
+    "bms-disasters",
     "bms-shop-api",
     "bms-testing",
     "httpx>=0.29.0",
@@ -51,4 +56,5 @@ dev = [
     "pytest>=9.2.0",
     "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
+    "types-pyyaml",
 ]

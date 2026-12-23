@@ -152,7 +152,7 @@ Two checks run when the file loads, because these values depend on each other:
 | Run worker | `BMS_CONTROL_DSN`, `INJECTOR_TOKEN` |
 | Agent worker | `BMS_AGENT_DSN`, `MODEL_API_KEY`, `AGENT_BOOT_SECRET` |
 | Gateway | `BMS_GATEWAY_DSN`, `RUN_TOKEN_PUBLIC_KEY`, `SHOP_OPS_PASSWORD` |
-| Injector | `INJECTOR_TOKEN`, `SHOP_APP_PASSWORD`, `SHOP_ADMIN_PASSWORD` |
+| Injector | `INJECTOR_TOKEN`, `SHOP_APP_PASSWORD` |
 | Health checker | `CHECKER_TOKEN` |
 | Sandbox manager | `SANDBOX_MANAGER_TOKEN`, shop passwords, and the agent worker’s secrets so it can pass them on |
 
@@ -620,20 +620,29 @@ The control API can still see an agent container’s environment by inspecting i
 
 ## 7. Fault injector
 
-| Disaster | `inject` | `reset`, used by tests and development |
-| --- | --- | --- |
-| `db_lock` | Open a session as `shop_app`, `BEGIN`, lock `orders`, keep the connection in memory | Close the connection |
-| `memory_leak` | Set `cart_cache_v2` on; ask the checker to start cart traffic | Flag off, stop traffic, restart API |
-| `bad_release` | Stop `api-v1`, start `api-v2`, insert a `releases` row | Reverse it and delete the row |
-| `nothing_wrong` | Write noisy log lines and send 10 slow requests | Nothing to undo |
+| Disaster | `inject` |
+| --- | --- |
+| `db_lock` | Open a session as `shop_app`, `BEGIN`, lock `orders`, keep the connection open |
+| `memory_leak` | Set `cart_cache_v2` on. The cart traffic then fills the memory |
+| `bad_release` | Stop `api-v1`, start `api-v2`, insert a `releases` row |
+| `nothing_wrong` | Lock `orders` for 1.2 s while 10 orders arrive, so 5 are slow and 5 fail and are logged. Five stray `COMMIT`s add database warnings |
 
-On the public site a sandbox is always wiped after a run, so `reset` is only a shortcut for local work.
+**`reset`** is one routine for all four, so it works whatever the agent has already repaired. It closes the lock, stops the traffic, stops `api-v2`, puts the flag and its old date back, deletes the new release rows, restarts `api-v1`, and returns once an order succeeds. On the public site a sandbox is always wiped after a run, so `reset` is only a shortcut for local work.
+
+**From the command line,** until the platform has an injector service:
+
+```bash
+uv run disaster inject db_lock devbox   # add --run <run ID> to make it repeatable
+uv run disaster reset devbox
+```
+
+A sandbox network is sealed, so the command starts a container on it, `bms-injector-<sandbox id>`. That container causes the disaster, holds the lock and sends the cart traffic. It is also the record of the run: while it exists, the same run is not injected again and another run is refused. A reset takes its place until it has worked, so nothing can start on a half-restored shop. It mounts the Docker socket, which is acceptable only on a laptop; the service will use the socket proxy. The code is in `disasters/`.
 
 **Hiding the injector’s traces**
 
 - The lock session uses the shop’s database user and the application name `shop-api`. `list_db_sessions` leaves out client addresses.
 - Injector logs go to Loki under a platform label. The gateway can only query sandbox labels.
-- Extra cart traffic uses the same user agent as normal test orders, and runs in every disaster so its presence reveals nothing.
+- Extra cart traffic runs in every disaster, so its presence reveals nothing. The injector sends it until the health checker takes over, with the same user agent as test orders.
 
 **Repeat calls.** `POST /inject` carries the run ID. The injector keeps `{run_id: state}` in memory and returns the saved answer for a repeat. If it restarts while holding a lock, the lock disappears; the run then ends as `no_alert` and is not charged to the visitor. The injector never takes the lock again after the agent ends that session.
 

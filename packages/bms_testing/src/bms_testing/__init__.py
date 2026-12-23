@@ -1,6 +1,8 @@
 """Helpers that run the real containers in tests."""
 
 import fcntl
+import json
+import os
 import secrets
 import subprocess
 import tempfile
@@ -9,8 +11,11 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 
 import psycopg
+
+from bms_common.ids import new_sandbox_id
 
 ROOT = Path(__file__).parents[4]
 SHOP_DB_IMAGE = "bms-shop-db:test"
@@ -44,8 +49,8 @@ class Container:
         """The local port, which changes when a container restarts."""
         return int(docker("port", self.name, f"{inside}/tcp").splitlines()[0].rsplit(":", 1)[1])
 
-    def logs(self) -> str:
-        return docker("logs", self.name)
+    def logs(self, since: str = "0") -> str:
+        return docker("logs", "--since", since, self.name)
 
     def wait_healthy(self, seconds: float = 60) -> None:
         deadline = time.monotonic() + seconds
@@ -145,3 +150,42 @@ def shop_api(network: str, db: ShopDb, *args: str, version: str = "v1") -> Itera
         shop_api_image(version),
     ) as running:
         yield running
+
+
+def sandbox_script(*args: str) -> subprocess.CompletedProcess[str]:
+    """Run infra/sandbox.sh."""
+    command = [str(ROOT / "infra/sandbox.sh"), *args]
+    # A project name left in the shell must not move the sandbox to another project.
+    env = {**os.environ, "COMPOSE_PROJECT_NAME": "bms-test-wrong-name"}
+    return subprocess.run(
+        command, capture_output=True, text=True, check=False, timeout=240, env=env
+    )
+
+
+@dataclass(frozen=True)
+class Sandbox:
+    id: str
+
+    def __getitem__(self, service: str) -> Container:
+        return Container(f"bms-sbx-{self.id}-{service}")
+
+    def inspect(self, service: str) -> dict[str, Any]:
+        found: dict[str, Any] = json.loads(docker("inspect", self[service].name))[0]
+        return found
+
+    def sql(self, query: str) -> str:
+        psql = ("psql", "-U", "postgres", "-d", "shop", "-Atc", query)
+        return docker("exec", self["db"].name, *psql)
+
+
+@contextmanager
+def sandbox() -> Iterator[Sandbox]:
+    """One complete sandbox, with its website open on a local port."""
+    made = Sandbox(new_sandbox_id())
+    try:
+        started = sandbox_script("start", made.id, "0")
+        if started.returncode:
+            raise RuntimeError(started.stderr)
+        yield made
+    finally:
+        sandbox_script("wipe", made.id)
