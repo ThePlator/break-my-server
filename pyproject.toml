@@ -31,6 +31,7 @@ select = ["F", "E", "W", "I", "N", "B", "UP", "ASYNC", "S", "PT", "SIM", "RUF"]
 [tool.ruff.lint.per-file-ignores]
 "**/tests/**" = ["S101"] # tests use assert
 "packages/bms_testing/**" = ["S603", "S607"] # runs docker
+"disasters/prove.py" = ["S603", "S607", "S608"] # runs the disaster command
 "disasters/tests/**" = ["S101", "S603", "S607", "S608"] # runs the disaster command
 
 [tool.mypy]

@@ -500,6 +500,10 @@ The API starts at about 55 MB with a 256 MB cap. Filling the rest in 75 s at 10 
 - **Nothing is stored:** the bill and the list of paid orders live only in the open page.
 - **Logs:** one JSON line per request, in the same format as the API.
 
+### Container health checks
+
+Docker checks each shop container every second while it starts, then every 15 s. Every check starts a new program: at one check every 2 s, an idle shop used about 31% of a CPU core and orders took 63 ms. Now it uses 4%, and orders take 15 ms. Nothing may rely on Docker’s health status to notice a failure quickly; test orders do that.
+
 ### Compose template
 
 `infra/compose.sandbox.yml`, shortened:
@@ -717,6 +721,8 @@ FROM pg_stat_activity
 WHERE datname = current_database() AND usename = 'shop_app'
 ORDER BY xact_start NULLS LAST;
 ```
+
+The next query returns rows only while a checkout is waiting. Checkouts give up after 2.5 s and test orders start every 5 s, so with `orders` locked it is empty about half the time. An empty reply must say so, and point to the sessions query, which always shows the stuck session.
 
 ```sql
 -- locks
@@ -1291,7 +1297,7 @@ In step 3, keep the loop’s decisions (diagnosis checks, plan matching, trimmin
 
 ### Still to be measured
 
-- Real memory for one sandbox, and so the pool size
+- Memory of the platform and of one agent worker, before raising the pool above 4. One shop peaks at 310 MB
 - `leak_bytes_per_cart` again on the real server, in the leak tuning test
 - Real resume gaps, compared with the kill timing table
 - Model prices, which set the worst-case reservation and the daily cap

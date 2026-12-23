@@ -345,7 +345,7 @@ The gateway checks every argument. Anything outside these four is impossible, no
 
 The fixed cause list makes “correct cause named” measurable. The evidence must quote real tool output, and the worker checks that each quote appears in a stored result.
 
-**What counts as one fix attempt.** One attempt is one diagnosis plus the actions it planned, at most two. The memory leak needs two (flag off, then restart), so counting single actions would use up most of the budget on a correct fix. The worker refuses any action that is not next in the plan.
+**What counts as one fix attempt.** One attempt is one diagnosis plus the actions it planned, at most two. The full fix for the memory leak is two (flag off, then restart), so counting single actions would use up most of the budget on a correct fix. The worker refuses any action that is not next in the plan.
 
 ### Rules in the system prompt
 
@@ -378,7 +378,7 @@ Each disaster is a real fault in a real container, caused by the injector and in
 | --- | --- |
 | How it is caused | The injector opens its own database session, runs `BEGIN; LOCK TABLE orders IN ACCESS EXCLUSIVE MODE;` and keeps the transaction open |
 | What the visitor sees | Checkout spins, then times out. Browsing products still works |
-| Evidence the agent can find | `list_db_locks` shows one session blocking every checkout; `list_db_sessions` shows it “idle in transaction” for minutes; API logs show statement timeouts on `orders` |
+| Evidence the agent can find | `list_db_locks` shows one session blocking a checkout, but only while an order is waiting; `list_db_sessions` always shows it “idle in transaction” for minutes; API logs show statement timeouts on `orders` |
 | Wrong fixes and why | Restarting the API changes nothing, because the lock is in the database. Restarting the database works but is a heavy hammer, and the report should note it |
 | Correct fix | `end_db_session` on the blocking session |
 | Reset | The injector closes its session |
@@ -393,7 +393,7 @@ The injector’s session must use the same database user as the shop, so the gat
 | What the visitor sees | The shop works, slows down, then checkout fails while the API restarts, again and again |
 | Evidence the agent can find | API memory climbing to its cap; restart count rising; out-of-memory kills in `get_service_status`; the flag changed shortly before the first failure |
 | Wrong fixes and why | A restart alone works for about a minute, then the leak returns, so the 2-minute verification catches it |
-| Correct fix | `set_feature_flag cart_cache_v2 off`, then `restart_service api` |
+| Correct fix | `set_feature_flag cart_cache_v2 off`, then `restart_service api`. The flag alone also passes, because the leak stops growing and the last crash has already freed the memory. The restart frees what has leaked since |
 | Reset | Flag off, API restarted |
 
 The health checker also adds about 10 carts a second (start value) so memory fills in 60 to 90 seconds. Tune both numbers until a plain restart always fails inside the 2-minute window.
@@ -417,6 +417,23 @@ Two rules of the normal run change here, because test orders keep passing:
 
 - **The alert is sent anyway.** The run workflow does not wait for 2 failed orders. It sends the usual alert once the noise is in place, with a slow-request timeout as the last error, so the agent sees nothing that marks this as a control case.
 - **Passing orders do not end the run.** Health signals are ignored until the agent calls `finish` or hits a limit. The run is won only if the diagnosis is `nothing_wrong` and no action ran; otherwise it is lost.
+
+### Checked on real sandboxes
+
+Measured on 23 December 2026 with `uv run python disasters/prove.py`, which places and judges orders by the health checker’s rules. All ten results are as designed.
+
+| Disaster | Fix tried | Result | Alert after |
+| --- | --- | --- | --- |
+| Stuck database | End the session | Works, recovered in 12 s | 9 s |
+| Stuck database | Restart the database | Works, recovered in 22 s | 9 s |
+| Stuck database | Restart the API | Orders keep failing | 10 s |
+| Memory leak | Flag off, then restart the API | Works, recovered in 22 s | 86 s |
+| Memory leak | Flag off only | Works, recovered in 15 s | 87 s |
+| Memory leak | Restart the API only | Works at first, then order 14 of the 24 fails | 86 s |
+| Bad release | Roll back to `v1` | Works, recovered in 22 s | 6 s |
+| Bad release | Restart the API | Orders keep failing | 6 s |
+| Bad release | Restart the database | Orders keep failing | 6 s |
+| Nothing broken | No action | All orders pass | none |
 
 ### Adding a disaster later
 
@@ -554,7 +571,7 @@ IP addresses are stored only as a salted hash for rate limits. The site sets one
 
 ## Capacity, cost and limits
 
-The server size depends on how much memory one sandbox really uses, so step 1 of the build measures it first. Every figure below is a start value until then.
+The server size depends on how much memory one sandbox really uses. The shop’s share was measured in step 1; the platform, monitoring and agent worker are still start values.
 
 ### Memory estimate
 
@@ -562,10 +579,12 @@ The server size depends on how much memory one sandbox really uses, so step 1 of
 | --- | --- |
 | Platform: Postgres, Temporal, website, control API, workers, gateway, injector, sandbox manager, checker | About 2.5 GB |
 | Monitoring: Prometheus, Loki, Alloy, cAdvisor, Grafana | About 1 GB |
-| One sandbox: shop website, API and database at their caps, plus one agent worker | About 0.8 GB |
+| One sandbox at its caps: shop 640 MB, plus one agent worker | About 0.8 GB |
 | Free room for the operating system and spikes | About 1 GB |
 
-On an 8 GB server this leaves room for about 4 active sandboxes. Start with 4 and raise it only if measured memory allows.
+**Measured for one shop**, on 23 December 2026: about 120 MB in normal use, and 310 MB at the peak of a memory leak (website 6, API 255, database 49). With the shop’s own traffic it uses about 8% of one CPU core.
+
+**An 8 GB server runs 4 sandboxes.** That leaves 3.5 GB, which fits 4 at their caps, so no mix of disasters can run the server out of memory. By measured use about 7 would fit, assuming about 150 MB for an agent worker. Do not raise the limit until the platform and the agent worker are measured too.
 
 ### Sandbox pool
 
