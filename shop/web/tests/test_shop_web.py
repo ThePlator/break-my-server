@@ -204,6 +204,7 @@ def test_visitor_orders_a_picked_bill_twice(page: Page, address: str, db: ShopDb
 @pytest.mark.usefixtures("api")
 def test_a_long_bill_keeps_the_checkout_in_view(page: Page, address: str) -> None:
     page.goto(address)
+    expect(page.locator(".add")).to_have_count(12)  # all() does not wait for the products
     for add in page.locator(".add").all():
         add.click()
     expect(page.locator(".line")).to_have_count(12)
