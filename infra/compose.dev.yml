@@ -1,0 +1,12 @@
+# Added to compose.sandbox.yml on a laptop only: opens the shop in a local browser.
+# The website can then reach this computer, so this sandbox is no longer fully sealed.
+services:
+  web:
+    networks: [sbx, local]
+    ports: ["127.0.0.1:${SHOP_PORT:?}:8080"]
+
+networks:
+  local:
+    name: bms-sbx-${SBX}-local
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false" # still no internet

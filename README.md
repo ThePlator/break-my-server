@@ -62,7 +62,7 @@ These are goals, not results. Measured numbers will replace them once the test s
 You need:
 
 - [uv](https://docs.astral.sh/uv/), which also installs the right Python version
-- Docker with the Compose plugin, version 2.40 or newer (check with `docker compose version`)
+- Docker 28 or newer, with the Compose plugin 2.40 or newer (check with `docker version` and `docker compose version`)
 
 ```bash
 uv sync
@@ -79,7 +79,19 @@ uv run pytest
 
 The tests build and start real containers, so Docker must be running.
 
-There is no shop to start yet. [PLAN.md](PLAN.md) shows what is done and what comes next.
+Start the shop and open http://127.0.0.1:8080:
+
+```bash
+infra/sandbox.sh start devbox 8080
+```
+
+Remove it again:
+
+```bash
+infra/sandbox.sh wipe devbox
+```
+
+Causing disasters comes next. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
 
