@@ -4,8 +4,8 @@ The shared memory for this project: what is done, what is next, and what was dec
 
 ## Now
 
-- **Current step:** 1, Shop and disasters
-- **Next task:** 1.8 ([#8](https://github.com/ThePlator/break-my-server/issues/8))
+- **Current step:** 2, Monitoring and health checker
+- **Next task:** 2.1 ([#9](https://github.com/ThePlator/break-my-server/issues/9)) or 2.2 ([#10](https://github.com/ThePlator/break-my-server/issues/10))
 - **In progress:** nothing
 - **Blocked:** nothing
 
@@ -37,7 +37,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | [x] | 1.5 Build the shop website | [#5](https://github.com/ThePlator/break-my-server/issues/5) | implementer | 1.3 |
 | [x] | 1.6 Write the sandbox Compose template | [#6](https://github.com/ThePlator/break-my-server/issues/6) | implementer | 1.4, 1.5 |
 | [x] | 1.7 Write inject and reset commands for each disaster | [#7](https://github.com/ThePlator/break-my-server/issues/7) | implementer | 1.6 |
-| [ ] | 1.8 Fix every disaster by hand and measure memory | [#8](https://github.com/ThePlator/break-my-server/issues/8) | main | 1.7 |
+| [x] | 1.8 Fix every disaster by hand and measure memory | [#8](https://github.com/ThePlator/break-my-server/issues/8) | main | 1.7 |
 
 ### Step 2: Monitoring and health checker
 
@@ -119,6 +119,9 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | 2026-12-22 | The shop website is a static page served by nginx, not Next.js | It is one page, and nginx needs far less than the 128 MB cap |
 | 2026-12-22 | Product drawings belong to the website, keyed by seed product ID | The shop API and database stay as they are, so the disasters do not change |
 | 2026-12-22 | One codebase builds both shop API versions | They differ in one statement, and two copies would drift apart |
+| 2026-12-23 | At most 4 sandboxes on an 8 GB server | 4 fit even at their caps; the platform is not measured yet |
+| 2026-12-23 | Docker checks container health every 15 s after startup, not every 2 s | The checks used a third of a CPU core per idle shop |
+| 2026-12-23 | Turning the leak flag off without a restart counts as a fix | It passes verification, so the outcome is what is judged |
 | 2026-12-23 | Disasters run from a container on the sandbox network, one per sandbox | The network is sealed, and something must stay alive to hold the lock |
 | 2026-12-23 | One reset for every disaster | It works whatever the agent has already repaired |
 | 2026-12-23 | Sandbox networks are `isolated` as well as `internal` | `internal` alone let a container reach services on the host |
@@ -129,7 +132,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Question | Settled by task |
 | --- | --- |
-| How many sandboxes fit on the server? | 1.8 |
+| Can the server run more than 4 sandboxes? | 6.6 |
 | Leak size per cart | 2.3 |
 | Which model, and the daily spending cap | 4.2 |
 | Server provider and size | 6.6 |
@@ -141,8 +144,9 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 | What | Start value | Measured |
 | --- | --- | --- |
-| Memory per sandbox | 0.8 GB | not yet |
-| Time for the leak to fill memory | 75 s | not yet |
+| Memory per sandbox | 0.8 GB | Shop: 120 MB normally, 310 MB at the peak of a leak. Agent worker: not yet |
+| CPU per sandbox | none | 4% of a core idle, 8% with shop traffic |
+| Time for the leak to fill memory | 75 s | 76 s; the alert comes 86 s after the inject |
 | Agent resume time after a kill | 5 to 8 s | not yet |
 | Cost per run | unknown | not yet |
 
@@ -150,6 +154,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-23: 1.8 finished, and with it step 1. Ten right and wrong fixes behave as designed on real sandboxes (`disasters/prove.py`).
 - 2026-12-23: 1.7 finished. `uv run disaster inject` and `reset` cause and undo all four cases on a real sandbox.
 - 2026-12-23: 1.6 finished. `infra/sandbox.sh start` runs a sealed shop in about 15 s, and three ran side by side without clashing.
 - 2026-12-22: Shop website redesigned after 1.5: illustrated shelves, search, an editable bill, repeat orders, and a shutter that stays down when the shop cannot load.

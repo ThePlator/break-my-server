@@ -1,3 +1,9 @@
 # Every limit in one place (LLD section 3). Each task adds the ones it uses.
 health:
+  order_interval_s: 5
+  order_timeout_s: 3
+  fails_to_alert: 2
+  passes_to_ready: 3
+  recovery_wait_s: 45
+  verify_orders: 24
   leak_carts_per_s: 10 # shop traffic in every disaster; it is what fills the leak
