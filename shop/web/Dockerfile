@@ -11,7 +11,8 @@ FROM nginxinc/nginx-unprivileged:1.29.8-alpine-slim@sha256:59678856b05324b7f6371
 COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=build /web/dist /srv
 EXPOSE 8080
-HEALTHCHECK --interval=2s --timeout=2s --start-period=10s --retries=3 \
+# Often while starting, then seldom: every check starts a new program, which costs CPU.
+HEALTHCHECK --interval=15s --timeout=2s --start-period=30s --start-interval=1s --retries=3 \
   CMD ["wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
 # Skips the image's start scripts, which need to write to the read-only file system.
 ENTRYPOINT ["nginx", "-g", "daemon off;"]

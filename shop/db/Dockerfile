@@ -7,6 +7,7 @@ COPY init/ /docker-entrypoint-initdb.d/
 
 # The setup phase does not listen on TCP and the seed loads releases last, so
 # this passes only after the whole setup has finished.
-HEALTHCHECK --interval=2s --timeout=3s --start-period=60s --retries=3 \
+# Often while starting, then seldom: every check starts a new program, which costs CPU.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=60s --start-interval=1s --retries=3 \
   CMD pg_isready -q -h 127.0.0.1 && \
       test "$(psql -U postgres -d shop -Atc 'SELECT count(*) > 0 FROM releases')" = t

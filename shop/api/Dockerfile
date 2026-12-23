@@ -19,6 +19,7 @@ USER 10001
 ARG SHOP_VERSION=v1
 ENV SHOP_VERSION=$SHOP_VERSION
 EXPOSE 8000
-HEALTHCHECK --interval=2s --timeout=2s --start-period=30s --retries=3 \
+# Often while starting, then seldom: every check starts a new program, which costs CPU.
+HEALTHCHECK --interval=15s --timeout=2s --start-period=30s --start-interval=1s --retries=3 \
   CMD ["/app/.venv/bin/python", "-c", "import urllib.request as r; r.urlopen('http://127.0.0.1:8000/healthz', timeout=1)"]
 CMD ["/app/.venv/bin/python", "-m", "shop_api"]
