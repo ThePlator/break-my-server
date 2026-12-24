@@ -47,6 +47,14 @@ def inspect(container: str) -> dict[str, Any] | None:
     return json.loads(docker("inspect", found))[0] if found else None
 
 
+def wait_for(container: str) -> dict[str, Any] | None:
+    """Docker reserves the name of a new container a moment before it lists the container."""
+    deadline = time.monotonic() + 10
+    while (found := inspect(container)) is None and time.monotonic() < deadline:
+        time.sleep(0.1)
+    return found
+
+
 def run_injector(sandbox_id: str, *options: str, command: tuple[str, ...]) -> str:
     database = inspect(f"bms-sbx-{sandbox_id}-db")
     if database is None:
@@ -80,8 +88,10 @@ def inject(disaster: str, sandbox_id: str, run_id: str | None) -> str:
                 *("--label", f"run={run_id}", "--label", f"disaster={disaster}"),
                 command=("inject", disaster, sandbox_id, str(limits["health"]["leak_carts_per_s"])),
             )
-        except CommandError:
-            before = inspect(injector)  # another call may have been faster
+        except CommandError as error:
+            if "is already in use" not in str(error):
+                raise
+            before = wait_for(injector)  # another call was faster
             if before is None:
                 raise
     if before:
