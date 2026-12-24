@@ -3,7 +3,7 @@ name = "bms-disasters"
 version = "0.0.0"
 description = "Causes and undoes each disaster in one sandbox"
 requires-python = ">=3.14"
-dependencies = ["bms-common", "httpx", "psycopg[binary]", "pyyaml"]
+dependencies = ["bms-common", "httpx", "psycopg[binary]"]
 
 [project.scripts]
 disaster = "bms_disasters.cli:main"

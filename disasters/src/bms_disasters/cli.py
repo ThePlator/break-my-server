@@ -6,15 +6,12 @@ container is also the memory of what was done: while it exists, its run is not i
 
 import argparse
 import json
-import os
-import subprocess
 import sys
 import time
 from pathlib import Path
 from typing import Any
 
-import yaml
-
+from bms_common.docker_cli import CommandError, docker
 from bms_common.ids import is_run_id, is_sandbox_id, new_run_id
 from bms_disasters.__main__ import INJECTED
 from bms_disasters.faults import DISASTERS
@@ -23,23 +20,6 @@ ROOT = Path(__file__).parents[3]
 IMAGE = "bms/injector:dev"
 WAIT_SECONDS = 45
 RESETTING = "reset"  # stands where the disaster's name would be
-
-
-class CommandError(Exception):
-    """A problem with a message that is ready to show."""
-
-
-def docker(*args: str, env: dict[str, str] | None = None) -> str:
-    done = subprocess.run(  # noqa: S603 - the arguments are checked IDs and fixed words
-        ["docker", *args],  # noqa: S607
-        capture_output=True,
-        text=True,
-        check=False,
-        env={**os.environ, **(env or {})},
-    )
-    if done.returncode:
-        raise CommandError(f"docker {args[0]} failed: {done.stderr.strip()}")
-    return done.stdout.strip()
 
 
 def inspect(container: str) -> dict[str, Any] | None:
@@ -80,13 +60,12 @@ def inject(disaster: str, sandbox_id: str, run_id: str | None) -> str:
     run_id = run_id or new_run_id()  # a new ID never matches the run that is already there
     before = inspect(injector)
     if before is None:
-        limits = yaml.safe_load((ROOT / "config/limits.yaml").read_text())
         try:
             run_injector(
                 sandbox_id,
                 *("--detach", "--name", injector),
                 *("--label", f"run={run_id}", "--label", f"disaster={disaster}"),
-                command=("inject", disaster, sandbox_id, str(limits["health"]["leak_carts_per_s"])),
+                command=("inject", disaster, sandbox_id),
             )
         except CommandError as error:
             if "is already in use" not in str(error):
@@ -153,5 +132,6 @@ def main() -> None:
         else:
             run_id = inject(args.disaster, args.sandbox, args.run)
             print(f"Sandbox {args.sandbox} now has {args.disaster}, in run {run_id}.")
+            print(f"Shop traffic and test orders: uv run checker {args.sandbox}")
     except CommandError as error:
         sys.exit(str(error))

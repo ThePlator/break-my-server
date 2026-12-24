@@ -2,7 +2,7 @@
 
 Take down a live online shop, then watch an AI agent bring it back. You can kill the agent halfway through, and it has to pick up where it stopped.
 
-> **Status: design finished, building has just started.** There is no live demo and there are no results so far. This page describes the plan for version 1.
+> **Status: the shop, its disasters and the health checker work. The repair agent is not built yet.** There is no live demo and there are no results so far. This page describes the plan for version 1.
 
 ## How it works
 
@@ -49,7 +49,7 @@ These are goals, not results. Measured numbers will replace them once the test s
 
 ## Roadmap
 
-- [ ] 1. Shop and disasters
+- [x] 1. Shop and disasters
 - [ ] 2. Monitoring and health checker
 - [ ] 3. Agent in the terminal
 - [ ] 4. Test set and restart-script comparison
@@ -85,6 +85,12 @@ Start the shop and open http://127.0.0.1:8080:
 infra/sandbox.sh start devbox 8080
 ```
 
+In a second terminal, place a test order every 5 seconds and watch the shop fail and recover. The memory leak also needs this, because it sends the shop its traffic:
+
+```bash
+uv run checker devbox
+```
+
 Break it with `db_lock`, `memory_leak`, `bad_release` or `nothing_wrong`, then undo it:
 
 ```bash
@@ -101,7 +107,7 @@ Remove the shop when you are done:
 infra/sandbox.sh wipe devbox
 ```
 
-Monitoring and the repair agent come next. [PLAN.md](PLAN.md) shows what is done and what comes next.
+Logs, metrics and the repair agent come next. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
 

@@ -3,27 +3,27 @@
     uv run python disasters/prove.py
 
 Takes about 10 minutes, so it is not part of the tests. Run it after changing the shop, a
-disaster or a timing. Orders and verdicts follow the health checker's rules (LLD section 8).
+disaster or a timing. The real health checker places the orders and gives the verdicts.
 """
 
+import asyncio
 import json
 import re
 import subprocess
 import sys
 import threading
-import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
-import httpx
-import yaml
+from bms_common.health import Check, wait_alert, wait_ready, wait_recovery, watch_window
+from bms_common.limits import load_limits
+from bms_health_checker.cli import read_checks
+from bms_testing import ROOT, Sandbox, checker, docker, sandbox, sandbox_script
 
-from bms_testing import ROOT, Sandbox, docker, sandbox, sandbox_script
-
-HEALTH = yaml.safe_load((ROOT / "config/limits.yaml").read_text())["health"]
+HEALTH = load_limits(ROOT / "config/limits.yaml").health
 AT_ONCE = 4  # as many as the public site will run
-ALERT_SECONDS = 180
 
 
 def as_gateway(box: Sandbox, query: str) -> str:
@@ -104,78 +104,49 @@ CASES = [
 ]
 
 
-class Orders:
-    """A test order on every tick, like the health checker."""
-
-    def __init__(self, box: Sandbox) -> None:
-        address = f"http://127.0.0.1:{box['web'].port(8080)}"
-        self.shop = httpx.Client(base_url=address, timeout=HEALTH["order_timeout_s"])
-        self.next_tick = time.monotonic()
-
-    def place(self) -> bool:
-        time.sleep(max(0, self.next_tick - time.monotonic()))
-        self.next_tick = max(self.next_tick, time.monotonic() - 1) + HEALTH["order_interval_s"]
-        start = time.monotonic()
-        try:
-            cart = self.shop.post("/carts", json={"items": [{"product_id": 1, "qty": 2}]})
-            order = self.shop.post("/checkout", json=cart.json())
-            in_time = time.monotonic() - start < HEALTH["order_timeout_s"]
-            return in_time and order.status_code == 200 and order.json()["amount_paise"] == 69800
-        except httpx.HTTPError, ValueError:
-            return False
-
-    def in_a_row(self, wanted: bool, times: int, seconds: float) -> float | None:
-        """How long it took to get this result so many times in a row, or None."""
-        start, row = time.monotonic(), 0
-        while row < times:
-            row = row + 1 if self.place() is wanted else 0
-            if time.monotonic() - start > seconds:
-                return None
-        return time.monotonic() - start
-
-
 def watch_memory(peaks: dict[str, dict[str, float]], done: threading.Event) -> None:
     """Keep the highest memory of every container, by sandbox. Reads from outside them."""
-    units = {"KiB": 1 / 1024, "MiB": 1, "GiB": 1024}
+    units = {"B": 0, "KiB": 1 / 1024, "MiB": 1, "GiB": 1024}
     while not done.wait(0.5):
         stats = docker("stats", "--no-stream", "--format", "{{.Name}} {{.MemUsage}}", check=False)
-        for name, used in re.findall(r"^bms-sbx-(\S+) (\S+) /", stats, re.MULTILINE):
+        for name, amount, unit in re.findall(r"^bms-sbx-(\S+) ([\d.]+)(\w+) /", stats, re.M):
             sandbox_id, service = name.split("-")[:2]
-            amount, unit = float(used[:-3]), used[-3:]
-            if sandbox_id in peaks and unit in units:
+            if sandbox_id in peaks:
                 peak = peaks[sandbox_id]
-                peak[service] = max(peak.get(service, 0), amount * units[unit])
+                peak[service] = max(peak.get(service, 0), float(amount) * units[unit])
 
 
-def judge(case: Case, box: Sandbox) -> str:
-    orders = Orders(box)
-    if orders.in_a_row(True, HEALTH["passes_to_ready"], 60) is None:
-        raise RuntimeError("the shop never worked")
+async def judge(case: Case, box: Sandbox, run_id: str) -> str:
+    async def read() -> list[Check]:
+        return read_checks(run_id)
+
+    await asyncio.wait_for(wait_ready(read, HEALTH), 60)
+    injected = datetime.now(UTC)
     command = ["disaster", "inject", case.disaster, box.id]
-    subprocess.run(command, check=True, capture_output=True)
+    await asyncio.to_thread(subprocess.run, command, check=True, capture_output=True)
     if case.disaster != "nothing_wrong":
-        case.alert_s = orders.in_a_row(False, HEALTH["fails_to_alert"], ALERT_SECONDS)
-        if case.alert_s is None:
-            raise RuntimeError("the disaster caused no alert")
+        await wait_alert(read, HEALTH, injected)
+        case.alert_s = (datetime.now(UTC) - injected).total_seconds()
 
-    case.fix(box)
-    recovered = orders.in_a_row(True, HEALTH["passes_to_ready"], HEALTH["recovery_wait_s"])
-    if recovered is None:
+    await asyncio.to_thread(case.fix, box)
+    fixed = datetime.now(UTC)
+    if not (await wait_recovery(read, HEALTH, fixed)).passed:
         case.worked = False
         return "orders kept failing"
-    for number in range(1, HEALTH["verify_orders"] + 1):
-        if not orders.place():
-            case.worked = False
-            return f"worked for a while, then order {number} of the check failed"
+    recovered = datetime.now(UTC)
+    if not (await watch_window(read, HEALTH, recovered)).passed:
+        case.worked = False
+        number = sum(check.passed for check in await read() if check.ts > recovered) + 1
+        return f"worked for a while, then order {number} of the check failed"
     case.worked = True
-    return f"works, recovered in {recovered:.0f} s"
+    return f"works, recovered in {(recovered - fixed).total_seconds():.0f} s"
 
 
 def run(case: Case, peaks: dict[str, dict[str, float]]) -> None:
     try:
-        with sandbox() as box:
+        with sandbox() as box, checker(box) as run_id:
             peaks[box.id] = case.peak
-            case.verdict = judge(case, box)
+            case.verdict = asyncio.run(judge(case, box, run_id))
     except Exception as error:  # one broken case must not hide the others
         case.verdict = f"ERROR: {error}"
     print(json.dumps([case.disaster, case.fix.__name__, case.verdict]), file=sys.stderr, flush=True)

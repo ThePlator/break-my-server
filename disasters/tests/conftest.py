@@ -40,7 +40,7 @@ class Broken:
         )
 
     def carts_per_second(self) -> float:
-        """The extra traffic. It must be the same in every disaster, or it gives them away."""
+        """Only the health checker sends traffic. If the injector did, it could give itself away."""
         count = "SELECT count(*) FROM carts"
         before, start = int(self.box.sql(count)), time.monotonic()
         time.sleep(4)

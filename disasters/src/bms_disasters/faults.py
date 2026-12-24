@@ -36,7 +36,7 @@ async def db_lock(shop: Shop) -> AsyncConnection:
 
 
 async def memory_leak(shop: Shop) -> None:
-    """Switch the leaking cart cache on. Shop traffic then fills the memory."""
+    """Switch the leaking cart cache on. The health checker's traffic then fills the memory."""
     async with await shop.connect() as conn:
         await conn.execute(
             """UPDATE feature_flags SET enabled = true, changed_at = now()

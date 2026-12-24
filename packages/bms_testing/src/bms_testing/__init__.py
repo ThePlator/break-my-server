@@ -15,7 +15,7 @@ from typing import Any
 
 import psycopg
 
-from bms_common.ids import new_sandbox_id
+from bms_common.ids import new_run_id, new_sandbox_id
 
 ROOT = Path(__file__).parents[4]
 SHOP_DB_IMAGE = "bms-shop-db:test"
@@ -189,3 +189,21 @@ def sandbox() -> Iterator[Sandbox]:
         yield made
     finally:
         sandbox_script("wipe", made.id)
+
+
+@contextmanager
+def checker(box: Sandbox) -> Iterator[str]:
+    """Watch a sandbox with the real health checker. Yields the run ID of its results."""
+    run_id = new_run_id()
+    watching = subprocess.Popen(
+        ["checker", box.id, "--run", run_id], stdout=subprocess.PIPE, stderr=subprocess.STDOUT
+    )
+    try:
+        first = watching.stdout.readline().decode() if watching.stdout else ""
+        if run_id not in first:
+            raise RuntimeError(f"the health checker did not start: {first}")
+        yield run_id
+    finally:
+        watching.terminate()
+        watching.communicate(timeout=30)
+        (ROOT / f"checks/{run_id}.jsonl").unlink(missing_ok=True)

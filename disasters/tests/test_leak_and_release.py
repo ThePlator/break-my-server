@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from disasters.tests.conftest import Broken
 
 from bms_common.ids import new_run_id
-from bms_testing import docker, sandbox_script
+from bms_testing import checker, docker, sandbox_script
 
 MB = 1_000_000
 
@@ -26,11 +26,11 @@ def test_memory_leak(shop: Broken) -> None:
     assert switched_on.startswith("t|")
 
     # 10 carts a second of 270 kB are 2.7 MB a second, once the API has read the flag.
-    time.sleep(3)
-    start = memory(shop)
-    assert 7 < shop.carts_per_second() < 12
-    time.sleep(4)
-    assert 15 * MB < memory(shop) - start < 30 * MB
+    with checker(shop.box):
+        time.sleep(3)
+        start = memory(shop)
+        time.sleep(8)
+        assert 15 * MB < memory(shop) - start < 30 * MB
 
     shop.inject("memory_leak", run)
     assert shop.box.sql(flag) == switched_on
@@ -57,7 +57,7 @@ def test_bad_release(shop: Broken) -> None:
     shop.box["api-v2"].wait_healthy(30)
     assert shop.order() == 500
     assert "total_paise" in shop.box["api-v2"].logs()
-    assert 7 < shop.carts_per_second() < 12
+    assert shop.carts_per_second() == 0
 
     # The correct fix, as the gateway will do it, after a wrong guess about a flag.
     docker("stop", shop.box["api-v2"].name)

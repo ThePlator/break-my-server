@@ -31,8 +31,8 @@ build() {
 password() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 wipe() {
-  # A disaster's injector sits on the sandbox network, which cannot be removed before it.
-  docker rm --force "bms-injector-$SBX" >/dev/null 2>&1 || true
+  # These sit on the sandbox network, which cannot be removed before them.
+  docker rm --force "bms-injector-$SBX" "bms-checker-$SBX" >/dev/null 2>&1 || true
   docker compose --project-name "$project" down --volumes --timeout 2
 }
 

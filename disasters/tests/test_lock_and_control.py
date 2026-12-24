@@ -17,7 +17,7 @@ def test_stuck_database(shop: Broken) -> None:
     assert session.isdigit()
     assert shop.order() == 503
     assert len(shop.web.get("/products").json()) == 12, "browsing still works"
-    assert 7 < shop.carts_per_second() < 12
+    assert shop.carts_per_second() == 0
 
     # Apart from what it is doing, the session is just like the shop's own.
     looks = """SELECT DISTINCT usename, datname, application_name, backend_type
@@ -61,7 +61,7 @@ def test_nothing_wrong_leaves_only_noise(shop: Broken) -> None:
     assert {**shop.state(), "injector": ""} == before
     assert shop.box.inspect("api-v1")["State"]["StartedAt"] == started
     assert shop.order() == 200
-    assert 7 < shop.carts_per_second() < 12
+    assert shop.carts_per_second() == 0
 
     lines = [json.loads(line) for line in shop.box["api-v1"].logs(since).splitlines()]
     assert sum(line["level"] == "error" for line in lines) >= 5
