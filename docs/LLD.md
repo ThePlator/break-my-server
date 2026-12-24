@@ -121,6 +121,7 @@ health:
   order_interval_s: 5
   order_timeout_s: 3
   fails_to_alert: 2
+  alert_wait_s: 180
   passes_to_ready: 3
   recovery_wait_s: 45
   verify_orders: 24
@@ -627,11 +628,11 @@ The control API can still see an agent container’s environment by inspecting i
 | Disaster | `inject` |
 | --- | --- |
 | `db_lock` | Open a session as `shop_app`, `BEGIN`, lock `orders`, keep the connection open |
-| `memory_leak` | Set `cart_cache_v2` on. The cart traffic then fills the memory |
+| `memory_leak` | Set `cart_cache_v2` on. The health checker’s cart traffic then fills the memory |
 | `bad_release` | Stop `api-v1`, start `api-v2`, insert a `releases` row |
 | `nothing_wrong` | Lock `orders` for 1.2 s while 10 orders arrive, so 5 are slow and 5 fail and are logged. Five stray `COMMIT`s add database warnings |
 
-**`reset`** is one routine for all four, so it works whatever the agent has already repaired. It closes the lock, stops the traffic, stops `api-v2`, puts the flag and its old date back, deletes the new release rows, restarts `api-v1`, and returns once an order succeeds. On the public site a sandbox is always wiped after a run, so `reset` is only a shortcut for local work.
+**`reset`** is one routine for all four, so it works whatever the agent has already repaired. It closes the lock, stops `api-v2`, puts the flag and its old date back, deletes the new release rows, restarts `api-v1`, and returns once an order succeeds. On the public site a sandbox is always wiped after a run, so `reset` is only a shortcut for local work.
 
 **From the command line,** until the platform has an injector service:
 
@@ -640,13 +641,13 @@ uv run disaster inject db_lock devbox   # add --run <run ID> to make it repeatab
 uv run disaster reset devbox
 ```
 
-A sandbox network is sealed, so the command starts a container on it, `bms-injector-<sandbox id>`. That container causes the disaster, holds the lock and sends the cart traffic. It is also the record of the run: while it exists, the same run is not injected again and another run is refused. A reset takes its place until it has worked, so nothing can start on a half-restored shop. It mounts the Docker socket, which is acceptable only on a laptop; the service will use the socket proxy. The code is in `disasters/`.
+A sandbox network is sealed, so the command starts a container on it, `bms-injector-<sandbox id>`. That container causes the disaster and holds the lock. It is also the record of the run: while it exists, the same run is not injected again and another run is refused. A reset takes its place until it has worked, so nothing can start on a half-restored shop. It mounts the Docker socket, which is acceptable only on a laptop; the service will use the socket proxy. The code is in `disasters/`.
 
 **Hiding the injector’s traces**
 
 - The lock session uses the shop’s database user and the application name `shop-api`. `list_db_sessions` leaves out client addresses.
 - Injector logs go to Loki under a platform label. The gateway can only query sandbox labels.
-- Extra cart traffic runs in every disaster, so its presence reveals nothing. The injector sends it until the health checker takes over, with the same user agent as test orders.
+- The injector sends no shop traffic. The health checker does, in every run.
 
 **Repeat calls.** `POST /inject` carries the run ID. The injector keeps `{run_id: state}` in memory and returns the saved answer for a repeat. If it restarts while holding a lock, the lock disappears; the run then ends as `no_alert` and is not charged to the visitor. The injector never takes the lock again after the agent ends that session.
 
@@ -657,32 +658,43 @@ A sandbox network is sealed, so the command starts a container on it, `bms-injec
 The control API calls `POST /watch {run_id, sandbox_id}` when a sandbox is assigned, and `DELETE /watch/{run_id}` when the run ends. Each watch is one asyncio task:
 
 ```python
-async def watch(run, sbx):
+async def watch(customer, limits, save):
     next_tick = loop.time()
-    while run in active:
-        ts = utcnow()
-        passed, latency_ms, error = await place_order(sbx, timeout=3)
-        await post_result(run, ts, passed, latency_ms, error)
-        next_tick += 5
-        await asyncio.sleep(max(0, next_tick - loop.time()))
+    while True:
+        save(await customer.check(limits.order_timeout_s))
+        next_tick = max(next_tick + limits.order_interval_s, loop.time())
+        await asyncio.sleep(next_tick - loop.time())
 ```
 
-- A test order is `POST /carts` with one random product, then `POST /checkout`. It passes only with a 200, a new `order_id` and the right total.
-- `error` is one of `timeout`, `connection refused`, `http 500: <first 200 characters>` or `wrong total`. This text appears in the alert, so it describes only what a customer would see.
+- A test order is `POST /carts` with one random product, then `POST /checkout`. It passes only with a 200, a new `order_id` and the right total. Prices are read once, from `GET /products`.
+- The 3 s limit covers the whole order, not each request.
+- Every order opens a new connection, like a new customer. A connection kept from before a restart is dead, and would fail an order in a working shop.
+- `error` is one of `timeout`, `connection refused`, `connection lost`, `http 500: <first 200 characters>`, `wrong total`, `wrong order number` or `unreadable reply`. This text appears in the alert, so it describes only what a customer would see.
+- Each watch also sends 10 carts a second, which is what fills the memory during the leak. The traffic is the same in every run, so it reveals nothing.
 - Results that cannot be posted are retried for 10 s and then dropped. The run worker notices silence longer than 60 s.
+
+**From the command line,** until the control API and the platform database exist:
+
+```bash
+uv run checker devbox   # Ctrl+C stops it; add --run <run ID> to choose where results are saved
+```
+
+A sandbox network is sealed, so the command starts a container on it, `bms-checker-<sandbox id>`. It prints one JSON line per order, and the command saves them in `checks/<run id>.jsonl`. One sandbox has at most one checker. The code is in `services/health_checker/`.
 
 ### Decisions made from the results
 
-These functions run in the run worker as activities. They check the table once a second and send a heartbeat.
+These functions are in `packages/bms_common`, so the terminal version of the agent can use them before the workflows exist. Later they run in the run worker as activities. They read the results once a second, and the activity sends a heartbeat at each read.
 
-| Activity | Returns when |
+| Function | Returns when |
 | --- | --- |
 | `wait_ready(run)` | The last 3 checks all passed |
-| `wait_alert(run)` | The last 2 checks after `injected_at` failed. For `nothing_wrong` it returns at once, in the same shape, with the error `timeout` |
+| `wait_alert(run)` | 2 checks in a row after `injected_at` failed. For `nothing_wrong` it returns at once, in the same shape, with the error `timeout` |
 | `wait_recovery(run, since)` | 3 passes in a row among checks that started after `since`, or 45 s have gone by |
 | `watch_window(run, since)` | One check after `since` fails, or 24 have passed |
 
 All four raise `checker_down` if there is no new row for 60 s. `wait_alert` gives up after 180 s with `no_alert`.
+
+**Time is read from the checks, not from the clock.** The 45 s and 180 s have gone by when a check that started later than that arrives. A repeated activity therefore gives the same answer, and a health checker that dies during a repair ends as `checker_down`, never as a failed fix. So does a gap of more than 10 s between checks while waiting for recovery.
 
 **Does the leak fail in time?** The outage lasts at least 11 s and orders start every 5 s, so at least two must fail. A restart without turning the flag off fills memory again in about 75 s, inside the 120 s window, so the shortcut is caught.
 

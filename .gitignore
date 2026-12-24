@@ -17,6 +17,9 @@ build/
 .coverage
 htmlcov/
 
+# Test orders saved by `uv run checker`
+/checks/
+
 # Website
 node_modules/
 .next/

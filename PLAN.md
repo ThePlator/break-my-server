@@ -5,7 +5,7 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 2, Monitoring and health checker
-- **Next task:** 2.1 ([#9](https://github.com/ThePlator/break-my-server/issues/9)) or 2.2 ([#10](https://github.com/ThePlator/break-my-server/issues/10))
+- **Next task:** 2.2 ([#10](https://github.com/ThePlator/break-my-server/issues/10))
 - **In progress:** nothing
 - **Blocked:** nothing
 
@@ -45,7 +45,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Done | Task | Issue | Who | Needs |
 | --- | --- | --- | --- | --- |
-| [ ] | 2.1 Build the health checker | [#9](https://github.com/ThePlator/break-my-server/issues/9) | implementer | 1.8 |
+| [x] | 2.1 Build the health checker | [#9](https://github.com/ThePlator/break-my-server/issues/9) | implementer | 1.8 |
 | [ ] | 2.2 Set up Prometheus, Loki and Alloy | [#10](https://github.com/ThePlator/break-my-server/issues/10) | implementer | 1.8 |
 | [ ] | 2.3 Tune the leak and prove the evidence is enough | [#11](https://github.com/ThePlator/break-my-server/issues/11) | main | 2.1, 2.2 |
 
@@ -111,6 +111,9 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-24 | Health decisions use the time of each test order, not the clock | A dead health checker must never count as a failed repair |
+| 2026-12-24 | The health checker is a command for now, and becomes a service with the control API | Nothing exists yet that would call the service |
+| 2026-12-24 | Shop traffic comes from the health checker, not the injector | It then runs in every run, before anything breaks |
 | 2026-12-22 | The LLD wins where it differs from the HLD | Working out the details exposed 11 problems, listed in LLD section 1 |
 | 2026-12-22 | A small sandbox manager is the only service that can create containers | The gateway and injector must not be able to |
 | 2026-12-22 | One fix attempt is one diagnosis with up to two actions | The memory leak needs two |
@@ -154,6 +157,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-24: 2.1 finished. `uv run checker` places a test order every 5 s, and four functions decide from the results when the shop is ready, broken, recovered and proven fixed.
 - 2026-12-23: 1.8 finished, and with it step 1. Ten right and wrong fixes behave as designed on real sandboxes (`disasters/prove.py`).
 - 2026-12-23: 1.7 finished. `uv run disaster inject` and `reset` cause and undo all four cases on a real sandbox.
 - 2026-12-23: 1.6 finished. `infra/sandbox.sh start` runs a sealed shop in about 15 s, and three ran side by side without clashing.

@@ -7,5 +7,7 @@
 **/__pycache__
 !packages/bms_common/pyproject.toml
 !packages/bms_common/src
+!services/health_checker/pyproject.toml
+!services/health_checker/src
 !disasters/pyproject.toml
 !disasters/src

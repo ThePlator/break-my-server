@@ -10,6 +10,7 @@ resolution-markers = [
 members = [
     "bms-common",
     "bms-disasters",
+    "bms-health-checker",
     "bms-shop-api",
     "bms-testing",
     "break-my-server",
@@ -114,6 +115,16 @@ wheels = [
 name = "bms-common"
 version = "0.0.0"
 source = { editable = "packages/bms_common" }
+dependencies = [
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pydantic" },
+    { name = "pyyaml" },
+]
 
 [[package]]
 name = "bms-disasters"
@@ -123,7 +134,6 @@ dependencies = [
     { name = "bms-common" },
     { name = "httpx" },
     { name = "psycopg", extra = ["binary"] },
-    { name = "pyyaml" },
 ]
 
 [package.metadata]
@@ -131,7 +141,23 @@ requires-dist = [
     { name = "bms-common", editable = "packages/bms_common" },
     { name = "httpx" },
     { name = "psycopg", extras = ["binary"] },
-    { name = "pyyaml" },
+]
+
+[[package]]
+name = "bms-health-checker"
+version = "0.0.0"
+source = { editable = "services/health_checker" }
+dependencies = [
+    { name = "bms-common" },
+    { name = "httpx" },
+    { name = "pydantic" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "bms-common", editable = "packages/bms_common" },
+    { name = "httpx" },
+    { name = "pydantic" },
 ]
 
 [[package]]
@@ -179,6 +205,7 @@ dependencies = [
 [package.dev-dependencies]
 dev = [
     { name = "bms-disasters" },
+    { name = "bms-health-checker" },
     { name = "bms-shop-api" },
     { name = "bms-testing" },
     { name = "httpx" },
@@ -196,6 +223,7 @@ requires-dist = [{ name = "bms-common", editable = "packages/bms_common" }]
 [package.metadata.requires-dev]
 dev = [
     { name = "bms-disasters", editable = "disasters" },
+    { name = "bms-health-checker", editable = "services/health_checker" },
     { name = "bms-shop-api", editable = "shop/api" },
     { name = "bms-testing", editable = "packages/bms_testing" },
     { name = "httpx", specifier = ">=0.29.0" },
