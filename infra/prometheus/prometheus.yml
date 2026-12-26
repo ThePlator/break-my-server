@@ -1,0 +1,13 @@
+global:
+  scrape_interval: 5s
+  scrape_timeout: 3s
+
+scrape_configs:
+  # infra/sandbox.sh writes one file per sandbox, so Prometheus never needs access to Docker.
+  - job_name: shop
+    file_sd_configs:
+      - files: [/targets/*.json]
+        refresh_interval: 5s
+    # A shop answers with about 100 series. A broken one cannot fill the disk.
+    sample_limit: 2000
+    body_size_limit: 1MB

@@ -2,7 +2,7 @@
 
 Take down a live online shop, then watch an AI agent bring it back. You can kill the agent halfway through, and it has to pick up where it stopped.
 
-> **Status: the shop, its disasters and the health checker work. The repair agent is not built yet.** There is no live demo and there are no results so far. This page describes the plan for version 1.
+> **Status: the shop, its disasters, the health checker and the monitoring work. The repair agent is not built yet.** There is no live demo and there are no results so far. This page describes the plan for version 1.
 
 ## How it works
 
@@ -63,6 +63,7 @@ You need:
 
 - [uv](https://docs.astral.sh/uv/), which also installs the right Python version
 - Docker 28 or newer, with the Compose plugin 2.40 or newer (check with `docker version` and `docker compose version`)
+- `curl` and `jq`, for searching the logs
 
 ```bash
 uv sync
@@ -101,13 +102,27 @@ uv run disaster inject db_lock devbox
 uv run disaster reset devbox
 ```
 
-Remove the shop when you are done:
+Collect its metrics and logs, then open Prometheus at http://127.0.0.1:9090 or search the logs of `web`, `api` or `db`:
+
+```bash
+infra/monitoring.sh start
+```
+
+```bash
+infra/monitoring.sh logs devbox api
+```
+
+Remove the shop and the monitoring when you are done:
 
 ```bash
 infra/sandbox.sh wipe devbox
 ```
 
-Logs, metrics and the repair agent come next. [PLAN.md](PLAN.md) shows what is done and what comes next.
+```bash
+infra/monitoring.sh stop
+```
+
+The repair agent comes next. [PLAN.md](PLAN.md) shows what is done and what comes next.
 
 ## Documents
 

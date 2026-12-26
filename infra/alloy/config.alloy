@@ -1,0 +1,60 @@
+// Reads Docker's log files and sends the lines of our containers to Loki.
+//
+// Shop lines get the labels `sandbox` and `service`. Platform lines get only `platform`, because
+// the injector's log names the disaster and the agent may search every line labelled `sandbox`.
+// The labels come from the container name, which Docker adds to each line, never from the text.
+
+loki.source.file "docker" {
+  targets    = [{"__path__" = "/var/lib/docker/containers/*/*-json.log", "job" = "docker"}]
+  forward_to = [loki.process.label.receiver]
+
+  file_match {
+    enabled     = true
+    sync_period = "2s"
+  }
+}
+
+loki.process "label" {
+  forward_to = [loki.write.loki.receiver]
+
+  stage.json {
+    expressions = {"tag" = "attrs.tag"}
+  }
+
+  stage.regex {
+    source     = "tag"
+    // The API is always called `api`, whichever version is running.
+    expression = "^bms-sbx-(?P<sandbox>[a-z2-7]{6})-(?P<service>web|api|db)(-v[12])?$"
+  }
+
+  stage.regex {
+    source     = "tag"
+    expression = "^bms-(?P<platform>injector|checker)-(?P<sandbox_id>[a-z2-7]{6})$"
+  }
+
+  stage.docker { }
+
+  stage.labels {
+    values = {"sandbox" = "", "service" = "", "platform" = ""}
+  }
+
+  stage.structured_metadata {
+    values = {"sandbox_id" = ""}
+  }
+
+  // Everything else on this machine is not ours to collect.
+  stage.match {
+    selector = "{job=\"docker\", sandbox=\"\", platform=\"\"}"
+    action   = "drop"
+  }
+
+  stage.label_keep {
+    values = ["sandbox", "service", "platform"]
+  }
+}
+
+loki.write "loki" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

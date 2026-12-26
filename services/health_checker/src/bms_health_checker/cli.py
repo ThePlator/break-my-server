@@ -49,6 +49,7 @@ def create(sandbox_id: str, label: str) -> str:
         *("--name", name, "--label", label, "--network", f"bms-sbx-{sandbox_id}"),
         *("--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true"),
         *("--memory", "128m", "--pids-limit", "64"),
+        *("--log-opt", "max-size=5m", "--log-opt", "max-file=2", "--log-opt", "tag={{.Name}}"),
         *(IMAGE, sandbox_id, limits.health.model_dump_json()),
     )
 

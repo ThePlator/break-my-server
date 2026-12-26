@@ -1,0 +1,83 @@
+# Metrics and logs for every sandbox. Start it with infra/monitoring.sh, which also connects
+# Prometheus to the sandboxes that are already running. LLD section 15 explains the design.
+name: ${MONITORING:?}
+
+x-tool: &tool
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  read_only: true
+  pids_limit: 128
+  cpus: 0.5
+  logging:
+    driver: json-file
+    options: {max-size: 5m, max-file: "2"}
+  networks: [monitoring]
+
+services:
+  prometheus:
+    <<: *tool
+    image: prom/prometheus:v3.17.0
+    container_name: ${MONITORING}-prometheus
+    mem_limit: 256m
+    memswap_limit: 256m
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+      # Prometheus joins every sandbox network. Only the `monitoring` network knows the name
+      # `prometheus`, so it listens there alone, and no sandbox can read the others' metrics.
+      - --web.listen-address=prometheus:9090
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - {type: bind, source: "${TARGETS:?}", target: /targets, read_only: true}
+      - prometheus:/prometheus
+    ports: ["127.0.0.1:${PROMETHEUS_PORT:?}:9090"]
+    healthcheck:
+      test: [CMD, promtool, check, ready, "--url=http://prometheus:9090"]
+      interval: 30s
+      start_period: 60s
+      start_interval: 1s
+
+  loki:
+    <<: *tool
+    image: grafana/loki:3.7.11
+    container_name: ${MONITORING}-loki
+    mem_limit: 256m
+    memswap_limit: 256m
+    command: [-config.file=/etc/loki/loki.yml]
+    volumes:
+      - ./loki/loki.yml:/etc/loki/loki.yml:ro
+      - loki:/loki
+    ports: ["127.0.0.1:${LOKI_PORT:?}:3100"]
+
+  alloy:
+    <<: *tool
+    image: grafana/alloy:v1.23.0
+    container_name: ${MONITORING}-alloy
+    # Docker's log files belong to root. Without capabilities, root can only read what it owns.
+    user: "0"
+    mem_limit: 256m
+    memswap_limit: 256m
+    command:
+      - run
+      - --disable-reporting
+      - --storage.path=/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - alloy:/data
+    depends_on: [loki]
+
+volumes:
+  prometheus:
+  loki:
+  alloy:
+
+networks:
+  monitoring:
+    name: ${MONITORING}
+    driver_opts:
+      com.docker.network.bridge.enable_ip_masquerade: "false" # no internet
