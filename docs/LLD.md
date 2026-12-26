@@ -45,6 +45,7 @@ Working out the details exposed places where the HLD would not work as written. 
 | 9 | Off-the-shelf socket proxy rules | The same kind of proxy with our own rules, limited by container name | Inspecting any container shows its environment, which would expose the model key |
 | 10 | Control API stays off the sandbox networks | It joins them | It has to forward `/shop/{run_id}` to the shop website |
 | 11 | The agent writes whole `diagnoses` rows | It cannot write `correct`; the run worker fills that in | The agent does not know the answer |
+| 12 | cAdvisor measures container memory | The shop API reports its own memory | One number does not justify a tool that can read the whole host |
 
 ## 2. Conventions
 
@@ -473,7 +474,7 @@ The seed has 12 products, the flag `cart_cache_v2` set to off, two harmless flag
 - **Timeouts:** checkout sets `statement_timeout = 2500ms`, below the 3 s test order timeout, so the API logs a clear error before the caller gives up. A checkout waits at most 0.4 s for a free connection, and every request has a 2.9 s deadline, even if the database stops answering. These cases return 503 with the code `timeout`.
 - **Reconnecting:** the pools give up on a reconnect after 5 s and start again on the next request, so a long outage does not delay recovery.
 - **Errors:** replies use the shared error body and never include database details. The database’s own message goes to the log, where the agent can read it.
-- **Metrics:** `shop_http_requests_total`, `shop_http_request_seconds`, `shop_orders_total` and `shop_db_connections_in_use`. Unknown paths and methods share one label.
+- **Metrics:** `shop_http_requests_total`, `shop_http_request_seconds`, `shop_orders_total`, `shop_db_connections_in_use` and the standard process metrics, which include memory. Unknown paths and methods share one label.
 - **Startup:** the API sleeps until 11 s after launch while it “loads the catalogue”. This applies to `v1` and `v2` alike.
 - **One process:** uvicorn is the container’s main process with a single worker, so running out of memory kills the container and Docker’s restart count goes up.
 
@@ -587,7 +588,7 @@ networks:
 2. Write `/run/bms/agent-<id>.env` with permission 600.
 3. Run `docker compose create`, then `docker compose start db api-v1 web agent`. `api-v2` exists but stays stopped.
 4. Connect the gateway, injector, health checker, Prometheus and control API to the network.
-5. Write `targets/<id>.json` so Prometheus finds the sandbox through file-based discovery. This avoids giving Prometheus access to Docker.
+5. Write `targets/<id>.json` so Prometheus finds the sandbox through file-based discovery. This avoids giving Prometheus access to Docker. On a laptop, `infra/sandbox.sh` does this once the shop is ready.
 6. Wait for `/healthz` on the shop API, up to 90 s, then report `ready` to the control API.
 
 **Wiping** reverses this: remove the target file, disconnect the platform containers, run `docker compose down --volumes --timeout 2`, and delete the env file. Every step ignores “not found”, so a half-finished wipe can be run again.
@@ -713,7 +714,7 @@ All four raise `checker_down` if there is no new row for 60 s. `wait_alert` give
 | --- | --- |
 | `status` | Docker inspect through the proxy, plus memory from Prometheus. Returns only state, uptime, restart count, out-of-memory flag, version and memory; never environment or IP addresses |
 | `logs` | Loki `{sandbox="<id>", service="<service>"}`. `contains` is sent as an escaped literal, never as a pattern |
-| `metrics/{name}` | Fixed queries: `api_memory_mb`, `api_error_rate`, `api_p95_ms`, `db_connections`, `orders_per_min` |
+| `metrics/{name}` | Fixed queries in `bms_common.shop_metrics`: `api_memory_mb`, `api_error_rate`, `api_p95_ms`, `db_connections`, `orders_per_min` |
 | `db/sessions` | First query below |
 | `db/locks` | Second query below |
 | `releases`, `flags` | Shop database, as `shop_ops` |
@@ -1252,6 +1253,36 @@ With 4 sandboxes and roughly 5 minutes a run, 80 runs take about 1 hour 40 minut
 Every service logs one JSON object per line: `ts`, `level`, `service`, `msg`, and `run_id` and `sandbox_id` when known. Tokens, keys, cookies and raw IP addresses are removed by a shared log filter.
 
 Alloy reads Docker’s log files through a read-only mount and takes `sandbox` and `service` labels from the container name in each line’s tag. Run IDs are not labels, because a new label value per run would create too many streams in Loki.
+
+### The monitoring stack
+
+`infra/compose.monitoring.yml` runs Prometheus, Loki and Alloy. On a laptop:
+
+```bash
+infra/monitoring.sh start                    # Prometheus opens at http://127.0.0.1:9090
+infra/monitoring.sh logs devbox api timeout  # search the last 10 minutes; the text is optional
+infra/monitoring.sh stop                     # also deletes the saved metrics and logs
+```
+
+It can start before or after a sandbox. Grafana is added with the alerts, in step 7.
+
+**Logs**
+
+| Line comes from | Labels |
+| --- | --- |
+| A shop container | `sandbox` and `service` (`web`, `api` or `db`; both API versions are `api`) |
+| The injector or health checker | `platform` only. The sandbox ID is kept as metadata, which a label search cannot match |
+| Anything else on the machine | Dropped |
+
+Labels come from the container name that Docker adds to each line, never from the text, so nothing a shop prints can change them. A new platform service must be added to `infra/alloy/config.alloy`, or its lines are dropped.
+
+**Metrics.** Prometheus reads each shop every 5 s, and the queries look back 1 minute. `api_error_rate` and `api_p95_ms` give one value per route, and `db_connections` one per pool. Browsing is most of the traffic, so over all routes together a checkout that always fails would be about 2% of requests. The error rate counts only requests the API answered, so a stopped API shows as missing data.
+
+**Keeping shops apart.** Prometheus joins every sandbox network, but listens only on its own network, so no shop can read another shop’s metrics. Loki and Alloy join no sandbox network. No tool has the Docker socket. Alloy’s read-only folder also holds each container’s settings, including passwords, so Alloy has no other access and no internet.
+
+**Limits.** Metrics and logs are kept for 7 days, and metrics never use more than 1 GB. Loki stops saving when the disk is 97% full; its default is 90%. Each tool is capped at 256 MB; measured on 26 December 2026 with one shop, all three used about 200 MB together.
+
+### Platform metrics
 
 | Metric | Type | Labels |
 | --- | --- | --- |

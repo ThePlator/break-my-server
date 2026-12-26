@@ -5,7 +5,7 @@ The shared memory for this project: what is done, what is next, and what was dec
 ## Now
 
 - **Current step:** 2, Monitoring and health checker
-- **Next task:** 2.2 ([#10](https://github.com/ThePlator/break-my-server/issues/10))
+- **Next task:** 2.3 ([#11](https://github.com/ThePlator/break-my-server/issues/11))
 - **In progress:** nothing
 - **Blocked:** nothing
 
@@ -46,7 +46,7 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 | Done | Task | Issue | Who | Needs |
 | --- | --- | --- | --- | --- |
 | [x] | 2.1 Build the health checker | [#9](https://github.com/ThePlator/break-my-server/issues/9) | implementer | 1.8 |
-| [ ] | 2.2 Set up Prometheus, Loki and Alloy | [#10](https://github.com/ThePlator/break-my-server/issues/10) | implementer | 1.8 |
+| [x] | 2.2 Set up Prometheus, Loki and Alloy | [#10](https://github.com/ThePlator/break-my-server/issues/10) | implementer | 1.8 |
 | [ ] | 2.3 Tune the leak and prove the evidence is enough | [#11](https://github.com/ThePlator/break-my-server/issues/11) | main | 2.1, 2.2 |
 
 ### Step 3: Agent in the terminal
@@ -111,6 +111,9 @@ If a task turns out to be wrong or missing, change it here and in its issue toge
 
 | Date | Decision | Why |
 | --- | --- | --- |
+| 2026-12-26 | The shop API reports its own memory; there is no cAdvisor | One number does not justify a tool that can read the whole host |
+| 2026-12-26 | Error rate and response time are given per route | A checkout that always fails is only 2% of all requests |
+| 2026-12-26 | Injector and checker logs never get the `sandbox` label | The agent may search everything that has it |
 | 2026-12-24 | Health decisions use the time of each test order, not the clock | A dead health checker must never count as a failed repair |
 | 2026-12-24 | The health checker is a command for now, and becomes a service with the control API | Nothing exists yet that would call the service |
 | 2026-12-24 | Shop traffic comes from the health checker, not the injector | It then runs in every run, before anything breaks |
@@ -150,6 +153,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 | Memory per sandbox | 0.8 GB | Shop: 120 MB normally, 310 MB at the peak of a leak. Agent worker: not yet |
 | CPU per sandbox | none | 4% of a core idle, 8% with shop traffic |
 | Time for the leak to fill memory | 75 s | 76 s; the alert comes 86 s after the inject |
+| Memory of Prometheus, Loki and Alloy | 1 GB, with Grafana | 200 MB with one shop, without Grafana |
 | Agent resume time after a kill | 5 to 8 s | not yet |
 | Cost per run | unknown | not yet |
 
@@ -157,6 +161,7 @@ Real numbers go here as they are measured, replacing the start values in the LLD
 
 Newest first. One line per finished task or important event.
 
+- 2026-12-26: 2.2 finished. `infra/monitoring.sh start` collects metrics and logs from every sandbox, with the injector’s logs kept apart.
 - 2026-12-24: 2.1 finished. `uv run checker` places a test order every 5 s, and four functions decide from the results when the shop is ready, broken, recovered and proven fixed.
 - 2026-12-23: 1.8 finished, and with it step 1. Ten right and wrong fixes behave as designed on real sandboxes (`disasters/prove.py`).
 - 2026-12-23: 1.7 finished. `uv run disaster inject` and `reset` cause and undo all four cases on a real sandbox.

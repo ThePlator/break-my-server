@@ -20,6 +20,9 @@ htmlcov/
 # Test orders saved by `uv run checker`
 /checks/
 
+# Sandboxes that Prometheus should read, written by infra/sandbox.sh
+/targets/
+
 # Website
 node_modules/
 .next/

@@ -17,6 +17,7 @@ export SBX=${2:-devbox} SHOP_PORT=${3:-}
 export REGISTRY=bms TAG=dev
 [[ $SBX =~ ^[a-z2-7]{6}$ ]] || { echo "A sandbox ID is six characters from a-z and 2-7." >&2; exit 2; }
 project=bms-sbx-$SBX
+source infra/monitoring-lib.sh
 
 build() {
   docker build --quiet --tag "$REGISTRY/shop-db:$TAG" shop/db
@@ -31,9 +32,16 @@ build() {
 password() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 
 wipe() {
+  rm -f "$TARGETS/$SBX.json"
+  disconnect_prometheus "$SBX"
   # These sit on the sandbox network, which cannot be removed before them.
   docker rm --force "bms-injector-$SBX" "bms-checker-$SBX" >/dev/null 2>&1 || true
   docker compose --project-name "$project" down --volumes --timeout 2
+  # Monitoring that was starting at this moment may have joined again and kept the network.
+  if docker network inspect "$project" >/dev/null 2>&1; then
+    disconnect_prometheus "$SBX"
+    docker network rm "$project" >/dev/null
+  fi
 }
 
 start() {
@@ -60,6 +68,12 @@ start() {
     echo "Sandbox $SBX did not start, so it was wiped. The reason is above." >&2
     exit 1
   fi
+  mkdir -p "$TARGETS"
+  # Prometheus must never read a half-written file, so it is moved into place.
+  printf '[{"targets": ["api-%s:8000"], "labels": {"sandbox": "%s"}}]\n' "$SBX" "$SBX" \
+    >"$TARGETS/$SBX.tmp"
+  mv "$TARGETS/$SBX.tmp" "$TARGETS/$SBX.json"
+  connect_prometheus "$SBX"
   echo "Sandbox $SBX is ready."
   [[ -z $SHOP_PORT ]] || echo "Shop: http://$(docker port "$project-web" 8080)"
 }

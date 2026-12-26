@@ -153,8 +153,15 @@ def shop_api(network: str, db: ShopDb, *args: str, version: str = "v1") -> Itera
 
 
 def sandbox_script(*args: str) -> subprocess.CompletedProcess[str]:
-    """Run infra/sandbox.sh."""
-    command = [str(ROOT / "infra/sandbox.sh"), *args]
+    return _script("sandbox.sh", *args)
+
+
+def monitoring_script(*args: str) -> subprocess.CompletedProcess[str]:
+    return _script("monitoring.sh", *args)
+
+
+def _script(name: str, *args: str) -> subprocess.CompletedProcess[str]:
+    command = [str(ROOT / "infra" / name), *args]
     # A project name left in the shell must not move the sandbox to another project.
     env = {**os.environ, "COMPOSE_PROJECT_NAME": "bms-test-wrong-name"}
     return subprocess.run(

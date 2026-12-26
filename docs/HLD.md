@@ -105,7 +105,7 @@ The platform has thirteen long-running services plus one sandbox per active visi
 | Health checker | Test orders every 5 s (start value), plus shop traffic | Python, httpx | Sandbox shop API, control API | None |
 | Socket proxy | Exposes only the Docker API calls listed below | docker-socket-proxy | Docker engine | Docker socket |
 | Sandbox manager | Creates and wipes sandboxes from one fixed template | FastAPI, Docker Compose | Docker engine | Docker socket |
-| Prometheus, Loki, Alloy, cAdvisor | Metrics and logs for sandboxes and the platform | Grafana stack | Sandboxes, Docker logs | Read-only |
+| Prometheus, Loki, Alloy | Metrics and logs for sandboxes and the platform | Grafana stack | Sandboxes, Docker logs | Read-only |
 | Postgres | Platform data and Temporal storage | Postgres 16 | Control API, workers, Temporal | All run data |
 
 The socket proxy allows only listing, inspecting, starting, stopping, restarting and killing containers. It never allows creating them, so a compromised gateway cannot start its own containers.
@@ -578,7 +578,7 @@ The server size depends on how much memory one sandbox really uses. The shop’s
 | Part | Memory (start value) |
 | --- | --- |
 | Platform: Postgres, Temporal, website, control API, workers, gateway, injector, sandbox manager, checker | About 2.5 GB |
-| Monitoring: Prometheus, Loki, Alloy, cAdvisor, Grafana | About 1 GB |
+| Monitoring: Prometheus, Loki, Alloy, Grafana | About 1 GB |
 | One sandbox at its caps: shop 640 MB, plus one agent worker | About 0.8 GB |
 | Free room for the operating system and spikes | About 1 GB |
 
@@ -666,7 +666,7 @@ Everything ships as Docker images built by GitHub Actions and started on one ser
 | File | Contains |
 | --- | --- |
 | `infra/compose.platform.yml` | Caddy, website, control API, Temporal, workers, gateway, injector, health checker, sandbox manager, socket proxy, Postgres |
-| `infra/compose.monitoring.yml` | Prometheus, Loki, Alloy, cAdvisor, Grafana |
+| `infra/compose.monitoring.yml` | Prometheus, Loki, Alloy, Grafana |
 | `infra/compose.sandbox.yml` | Template for one sandbox, started by the sandbox manager as project `bms-sbx-<id>` |
 | `infra/compose.dev.yml` | Everything on a laptop with one sandbox and a fake model, for development |
 

@@ -49,6 +49,7 @@ def run_injector(sandbox_id: str, *options: str, command: tuple[str, ...]) -> st
         *("--volume", "/var/run/docker.sock:/var/run/docker.sock"),
         *("--read-only", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true"),
         *("--memory", "128m", "--pids-limit", "64"),
+        *("--log-opt", "max-size=5m", "--log-opt", "max-file=2", "--log-opt", "tag={{.Name}}"),
         *("--env", "SHOP_APP_PASSWORD", IMAGE, *command),
         env={"SHOP_APP_PASSWORD": env["SHOP_APP_PASSWORD"]},
     )
